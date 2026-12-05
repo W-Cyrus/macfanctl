@@ -1,0 +1,14 @@
+build/
+dist/
+backups/
+.DS_Store
+*.o
+*.dSYM/
+
+.swiftpm/
+.build/
+
+probe/enum
+probe/fwrite
+probe/smcprobe
+probe/writetest

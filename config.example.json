@@ -1,0 +1,207 @@
+{
+  "poll_seconds": 2,
+  "sensors": [
+    "TPD",
+    "TRD"
+  ],
+  "gpu_sensors": [
+    "Tg"
+  ],
+  "sensor_mode": "max",
+  "hysteresis_rpm": 150,
+  "step_hysteresis_c": 3.0,
+  "downshift_hold_seconds": 30,
+  "auto_hysteresis_c": 2.0,
+  "downshift_rpm_per_second": 800,
+  "linear_smoothing_seconds": 4.0,
+  "emergency_temp_c": 95,
+  "auto_below_c": 58,
+  "min_rpm_floor": 0,
+  "fan_indices": [
+    0,
+    1
+  ],
+  "strategy": "step",
+  "active_profile": "balanced",
+  "menubar_icon": "fan",
+  "menubar_display": "icon",
+  "menubar_text": "temperature",
+  "menubar_animate": true,
+  "log_path": "/var/log/macfanctl.log",
+  "log_retention_days": 14,
+  "log_cleanup": true,
+  "profiles": {
+    "quiet": {
+      "label": "静音优先",
+      "auto_below_c": 64,
+      "control": {
+        "strategy": "linear",
+        "hysteresis_rpm": 200,
+        "step_hysteresis_c": 4.0,
+        "downshift_hold_seconds": 40,
+        "auto_hysteresis_c": 3.0,
+        "downshift_rpm_per_second": 450,
+        "linear_smoothing_seconds": 8.0
+      },
+      "steps": [
+        {
+          "temp": 64,
+          "rpm": 2200
+        },
+        {
+          "temp": 75,
+          "rpm": 2700
+        },
+        {
+          "temp": 84,
+          "rpm": 3700
+        },
+        {
+          "temp": 91,
+          "rpm": 5200
+        },
+        {
+          "temp": 95,
+          "rpm": 6800
+        }
+      ]
+    },
+    "balanced": {
+      "label": "日常均衡",
+      "auto_below_c": 58,
+      "control": {
+        "strategy": "step",
+        "hysteresis_rpm": 160,
+        "step_hysteresis_c": 3.5,
+        "downshift_hold_seconds": 30,
+        "auto_hysteresis_c": 2.5,
+        "downshift_rpm_per_second": 650,
+        "linear_smoothing_seconds": 5.0
+      },
+      "steps": [
+        {
+          "temp": 58,
+          "rpm": 2300
+        },
+        {
+          "temp": 68,
+          "rpm": 3000
+        },
+        {
+          "temp": 78,
+          "rpm": 4200
+        },
+        {
+          "temp": 86,
+          "rpm": 5600
+        },
+        {
+          "temp": 92,
+          "rpm": 6800
+        }
+      ]
+    },
+    "performance": {
+      "label": "性能释放",
+      "auto_below_c": 52,
+      "control": {
+        "strategy": "linear",
+        "hysteresis_rpm": 150,
+        "step_hysteresis_c": 3.0,
+        "downshift_hold_seconds": 25,
+        "auto_hysteresis_c": 2.0,
+        "downshift_rpm_per_second": 800,
+        "linear_smoothing_seconds": 4.0
+      },
+      "steps": [
+        {
+          "temp": 52,
+          "rpm": 2500
+        },
+        {
+          "temp": 62,
+          "rpm": 3600
+        },
+        {
+          "temp": 72,
+          "rpm": 4900
+        },
+        {
+          "temp": 82,
+          "rpm": 6100
+        },
+        {
+          "temp": 89,
+          "rpm": 6800
+        }
+      ]
+    },
+    "sustained": {
+      "label": "持续高载",
+      "auto_below_c": 55,
+      "control": {
+        "strategy": "step",
+        "hysteresis_rpm": 180,
+        "step_hysteresis_c": 4.0,
+        "downshift_hold_seconds": 45,
+        "auto_hysteresis_c": 2.5,
+        "downshift_rpm_per_second": 600,
+        "linear_smoothing_seconds": 6.0
+      },
+      "steps": [
+        {
+          "temp": 55,
+          "rpm": 2800
+        },
+        {
+          "temp": 65,
+          "rpm": 3900
+        },
+        {
+          "temp": 75,
+          "rpm": 5100
+        },
+        {
+          "temp": 84,
+          "rpm": 6200
+        },
+        {
+          "temp": 90,
+          "rpm": 6800
+        }
+      ]
+    },
+    "max": {
+      "label": "全速散热",
+      "auto_below_c": 0,
+      "control": {
+        "strategy": "step",
+        "hysteresis_rpm": 150,
+        "step_hysteresis_c": 2.0,
+        "downshift_hold_seconds": 15,
+        "auto_hysteresis_c": 1.0,
+        "downshift_rpm_per_second": 1000,
+        "linear_smoothing_seconds": 2.0
+      },
+      "steps": [
+        {
+          "temp": 0,
+          "rpm": 6800
+        }
+      ]
+    }
+  },
+  "schedule": [
+    {
+      "start": "00:00",
+      "end": "08:00",
+      "mode": "auto"
+    },
+    {
+      "start": "08:00",
+      "end": "24:00",
+      "mode": "profile",
+      "profile": "balanced"
+    }
+  ]
+}
