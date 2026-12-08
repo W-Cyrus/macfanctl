@@ -103,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
     private var phase = 0
     private var imageSpec: MenuBarStatusSpec?
     private var languageObserver: Any?
+    private var appearanceObserver: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -125,6 +126,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
         ) { [weak self] _ in
             self?.rebuildContextMenu()
             self?.buildMainMenu()
+        }
+        appearanceObserver = NotificationCenter.default.addObserver(
+            forName: .appAppearanceDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.popover?.appearance = AppTheme.shared.selection.nsAppearance
         }
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(accessibilityChanged(_:)),
@@ -294,6 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
         let next = NSPopover()
         next.behavior = .applicationDefined
         next.delegate = self
+        next.appearance = AppTheme.shared.selection.nsAppearance
         next.animates = allowReanchor && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
         let hosting = NSHostingController(rootView: PopoverView(
@@ -321,12 +328,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSPopo
         self.popover = next
         button.window?.layoutIfNeeded()
         next.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        // Ensure macOS 13-15 immediately paints SwiftUI controls inside non-key popovers.
+        hosting.view.needsLayout = true
+        hosting.view.layoutSubtreeIfNeeded()
+        hosting.view.needsDisplay = true
         sampler.setActive(.popover, true)
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            guard !PopoverMenuCoordinator.isMenuOpen else { return }
             self?.closePopover()
         }
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             guard let self else { return event }
+            if PopoverMenuCoordinator.isMenuOpen { return event }
             if event.type == .keyDown {
                 if event.keyCode == 53 { self.closePopover(); return nil }
             } else if event.window !== self.popover?.contentViewController?.view.window,

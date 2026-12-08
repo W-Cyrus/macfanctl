@@ -88,6 +88,7 @@ final class SettingsWindow {
     private let install: () -> Void
     private var controller: NSWindowController?
     private var languageObserver: Any?
+    private var appearanceObserver: Any?
 
     init(model: DashboardModel, sampler: SystemMetricsSampler, install: @escaping () -> Void) {
         self.model = model
@@ -98,10 +99,16 @@ final class SettingsWindow {
         ) { [weak self] _ in
             self?.controller?.window?.title = tr("MacFanCtl 设置", "MacFanCtl Settings")
         }
+        appearanceObserver = NotificationCenter.default.addObserver(
+            forName: .appAppearanceDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.controller?.window?.appearance = AppTheme.shared.selection.nsAppearance
+        }
     }
 
     deinit {
         if let languageObserver { NotificationCenter.default.removeObserver(languageObserver) }
+        if let appearanceObserver { NotificationCenter.default.removeObserver(appearanceObserver) }
     }
 
     func show() {
@@ -109,16 +116,18 @@ final class SettingsWindow {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(
                 model: model, sampler: sampler, install: install)))
             window.title = tr("MacFanCtl 设置", "MacFanCtl Settings")
+            window.appearance = AppTheme.shared.selection.nsAppearance
             window.styleMask.insert(.fullSizeContentView)
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.isMovableByWindowBackground = true
-            window.setFrame(NSRect(origin: .zero, size: NSSize(width: 560, height: 530)), display: false)
+            window.setFrame(NSRect(origin: .zero, size: NSSize(width: 560, height: 625)), display: false)
             window.minSize = NSSize(width: 540, height: 490)
             window.isReleasedWhenClosed = false
             window.center()
             controller = NSWindowController(window: window)
         }
+        controller?.window?.appearance = AppTheme.shared.selection.nsAppearance
         if !model.busy { model.load("settings-get", report: false) }
         controller?.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -132,6 +141,7 @@ struct SettingsView: View {
     let install: () -> Void
     var paths = IntegrationPaths()
     @ObservedObject private var locale = AppLocale.shared
+    @ObservedObject private var theme = AppTheme.shared
     @ViewState var tab: SettingsTab = .menuBar
     @ViewState private var integration: IntegrationClient = .claude
     @ViewState private var controlDraft = EditableConfig()
@@ -202,6 +212,7 @@ struct SettingsView: View {
             .id(locale.resolved)
         }
         .ignoresSafeArea(.container, edges: .top)
+        .preferredColorScheme(theme.selection.colorScheme)
         .font(.system(size: 13))
         .onChange(of: tab) { _ in copied = "" }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -230,9 +241,24 @@ struct SettingsView: View {
             get: { locale.selection },
             set: { locale.setLanguage($0) }
         )
+        let appearanceBinding = Binding<AppAppearance>(
+            get: { theme.selection },
+            set: { theme.setAppearance($0) }
+        )
 
         return VStack(alignment: .leading, spacing: 12) {
             settingsGroup {
+                settingsRow(tr("显示风格", "Appearance"), icon: "circle.lefthalf.filled") {
+                    SpringSegmentedTabs(
+                        options: AppAppearance.allCases.map {
+                            .init(value: $0, title: $0.displayTitle(in: locale.resolved), symbol: $0.symbol)
+                        },
+                        selection: appearanceBinding,
+                        height: 30,
+                        horizontalPadding: 10
+                    )
+                }
+                Divider().opacity(0.55)
                 settingsRow(tr("界面语言", "Language"), icon: "globe") {
                     Picker(tr("界面语言", "Language"), selection: languageBinding) {
                         ForEach(AppLanguage.allCases) { option in
@@ -357,10 +383,45 @@ struct SettingsView: View {
     }
 
     private var monitoringSettings: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(tr("同步控制菜单栏面板和主窗口状态页的遥测项。",
-                    "Applies to both the menu bar popover and the main dashboard overview."))
+        let allEnabled = sampler.modules.count == MonitorModule.allCases.count
+        let noneEnabled = sampler.modules.isEmpty
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(tr("按需开关 CPU、GPU、内存等系统遥测项；全部关闭或隐藏时将自动暂停后台采样。",
+                    "Show or hide CPU, GPU, memory, and I/O telemetry on demand; sampling stops automatically when hidden."))
                 .font(.system(size: 11.5)).foregroundStyle(.secondary)
+
+            settingsGroup {
+                settingsRow(tr("在菜单栏面板显示", "Show in Menu Bar Popover"), icon: "menubar.rectangle") {
+                    Toggle(tr("在菜单栏面板显示", "Show in Menu Bar Popover"), isOn: Binding(
+                        get: { sampler.showInPopover },
+                        set: { sampler.setShowInPopover($0) }
+                    ))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                }
+                Divider().opacity(0.55)
+                settingsRow(tr("在控制台状态页显示", "Show in Console Overview"), icon: "macwindow") {
+                    Toggle(tr("在控制台状态页显示", "Show in Console Overview"), isOn: Binding(
+                        get: { sampler.showInOverview },
+                        set: { sampler.setShowInOverview($0) }
+                    ))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                }
+            }
+
+            HStack(spacing: 8) {
+                Text(tr("显示项目", "Telemetry Items"))
+                    .font(DesignType.control)
+                    .foregroundStyle(InterfaceTint.telemetryLabel(scheme))
+                Spacer()
+                Button(tr("全部开启", "Show All")) { sampler.setAllModules(enabled: true) }
+                    .buttonStyle(.bordered).controlSize(.mini).disabled(allEnabled)
+                Button(tr("默认核心", "Defaults")) { sampler.resetDefaultModules() }
+                    .buttonStyle(.bordered).controlSize(.mini)
+                Button(tr("全部隐藏", "Hide All")) { sampler.setAllModules(enabled: false) }
+                    .buttonStyle(.bordered).controlSize(.mini).disabled(noneEnabled)
+            }
+            .padding(.horizontal, 2)
+
             settingsGroup {
                 ForEach(MonitorModule.allCases) { module in
                     if module != MonitorModule.allCases.first { Divider().opacity(0.55) }
@@ -371,6 +432,7 @@ struct SettingsView: View {
                     }.padding(.vertical, 2)
                 }
             }
+            .opacity((sampler.showInPopover || sampler.showInOverview) ? 1 : 0.55)
         }
     }
 

@@ -26,7 +26,7 @@
   "menubar_icon": "fan",
   "menubar_display": "icon",
   "menubar_text": "temperature",
-  "menubar_animate": true,
+  "menubar_animate": false,
   "log_path": "/var/log/macfanctl.log",
   "log_retention_days": 14,
   "log_cleanup": true,

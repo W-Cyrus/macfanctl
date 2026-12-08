@@ -4,6 +4,71 @@ import SwiftUI
 // Select the SwiftUI property wrapper when building without Xcode's macro plug-in.
 typealias ViewState<Value> = SwiftUI.State<Value>
 
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case light = "light"
+    case dark = "dark"
+    case system = "system"
+
+    var id: String { rawValue }
+
+    func displayTitle(in language: ResolvedLanguage) -> String {
+        switch self {
+        case .light: return tr("浅色", "Light", language: language)
+        case .dark: return tr("深色", "Dark", language: language)
+        case .system: return tr("跟随系统", "System", language: language)
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .light: return "sun.max"
+        case .dark: return "moon"
+        case .system: return "circle.lefthalf.filled"
+        }
+    }
+
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
+extension Notification.Name {
+    static let appAppearanceDidChange = Notification.Name("MacFanCtl.appAppearanceDidChange")
+}
+
+final class AppTheme: ObservableObject {
+    static let shared = AppTheme()
+    static let storageKey = "ui.appearance.theme"
+
+    @Published private(set) var selection: AppAppearance
+    private let preferences: UserDefaults
+
+    init(preferences: UserDefaults = .standard) {
+        self.preferences = preferences
+        self.selection = preferences.string(forKey: Self.storageKey)
+            .flatMap(AppAppearance.init(rawValue:)) ?? .system
+    }
+
+    func setAppearance(_ appearance: AppAppearance) {
+        guard appearance != selection else { return }
+        selection = appearance
+        preferences.set(appearance.rawValue, forKey: Self.storageKey)
+        NotificationCenter.default.post(name: .appAppearanceDidChange, object: self)
+    }
+}
+
 enum InterfaceTint {
     static func accent(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? rgb(0x38BDF8) : rgb(0x0EA5E9)

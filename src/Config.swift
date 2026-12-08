@@ -45,7 +45,7 @@ struct Config: Codable {
                    ScheduleEntry(start: "00:00", end: "08:00", mode: "auto", rpm: nil, profile: nil, curve: nil),
                    ScheduleEntry(start: "08:00", end: "24:00", mode: "profile", rpm: nil, profile: "balanced", curve: nil),
                ],
-               menubarIcon: "fan", menubarDisplay: "icon", menubarText: "temperature", menubarAnimate: true,
+               menubarIcon: "fan", menubarDisplay: "icon", menubarText: "temperature", menubarAnimate: false,
                logPath: defaultLogPath, logRetentionDays: 14, logCleanup: true)
     }
 
@@ -392,7 +392,7 @@ struct RuntimeConfig {
                              menubarIcon: glyph,
                              menubarDisplay: display,
                              menubarText: textSource,
-                             menubarAnimate: raw.menubarAnimate ?? true,
+                             menubarAnimate: raw.menubarAnimate ?? false,
                              logPath: safeLogPath,
                              logRetentionDays: retention,
                              logCleanup: raw.logCleanup ?? true)

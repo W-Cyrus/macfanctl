@@ -1,4 +1,9 @@
+import AppKit
 import SwiftUI
+
+final class PopoverMenuCoordinator {
+    static var isMenuOpen = false
+}
 
 struct PopoverView: View {
     @ObservedObject var model: DashboardModel
@@ -8,11 +13,11 @@ struct PopoverView: View {
     var maximumHeight: CGFloat = 560
     var onHeightChange: (CGFloat) -> Void = { _ in }
     @ObservedObject private var locale = AppLocale.shared
+    @ObservedObject private var theme = AppTheme.shared
     @ViewState var expanded = false
     @ViewState private var contentHeight: CGFloat = 405
     @ViewState private var rpm = 3600.0
     @ViewState private var duration = 300.0
-    @Namespace private var modeNamespace
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var solid
@@ -81,12 +86,11 @@ struct PopoverView: View {
         .background {
             if solid {
                 InterfaceTint.canvasBackground(scheme)
-            } else if #available(macOS 26, *) {
-                DashboardCanvas().opacity(scheme == .dark ? 0.90 : 0.94)
             } else {
-                WindowMaterial(material: .popover)
+                DashboardCanvas().opacity(scheme == .dark ? 0.94 : 0.97)
             }
         }
+        .preferredColorScheme(theme.selection.colorScheme)
         .font(.system(size: 13))
     }
 
@@ -183,11 +187,12 @@ struct PopoverView: View {
 
     @ViewBuilder
     private var telemetryRow: some View {
-        let primaryModules: [MonitorModule] = [.cpu, .gpu, .power].filter {
+        let enabled = sampler.showInPopover
+        let primaryModules: [MonitorModule] = enabled ? [.cpu, .gpu, .power].filter {
             sampler.modules.contains($0) && ($0 != .power || status?.powerSystemW != nil || status?.powerChipW != nil)
-        }
-        let showMemoryBar = sampler.modules.contains(.memory)
-        let ioModules: [MonitorModule] = [.disk, .network].filter { sampler.modules.contains($0) }
+        } : []
+        let showMemoryBar = enabled && sampler.modules.contains(.memory)
+        let ioModules: [MonitorModule] = enabled ? [.disk, .network].filter { sampler.modules.contains($0) } : []
 
         if !primaryModules.isEmpty || showMemoryBar || !ioModules.isEmpty {
             VStack(spacing: 0) {
@@ -379,6 +384,12 @@ struct PopoverView: View {
         .padding(.vertical, 9)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(tr("内存占用 \(usageText)，\(percentText)", "Memory \(usageText), \(percentText)"))
+        .help(metrics.memoryBreakdown.map { b in
+            String(format: tr("App %.1f GB · 联动 %.1f GB · 压缩 %.1f GB · 缓存 %.1f GB",
+                              "App %.1f GB · Wired %.1f GB · Compressed %.1f GB · Cached %.1f GB"),
+                   Double(b.app) / unit, Double(b.wired) / unit,
+                   Double(b.compressed) / unit, Double(b.cached) / unit)
+        } ?? "")
     }
 
     private func ioCell(for module: MonitorModule, leadingPadding: CGFloat, trailingPadding: CGFloat) -> some View {
@@ -482,74 +493,66 @@ struct PopoverView: View {
         return .schedule
     }
 
+    private var activeProfileKey: String? {
+        guard activeSlot == .profile else { return nil }
+        if case .profile(let name) = model.optimisticMode { return name }
+        return status?.activeProfile ?? status?.profile
+    }
+
     private var activeProfileLabel: String {
-        guard activeSlot == .profile else { return tr("策略", "Profile") }
-        let key: String
-        if case .profile(let name) = model.optimisticMode {
-            key = name
-        } else {
-            key = status?.activeProfile ?? status?.profile ?? ""
-        }
+        guard let key = activeProfileKey, !key.isEmpty else { return tr("策略", "Profile") }
         let match = profiles.first(where: { $0.name == key })
         return L.profileName(id: key, label: match?.label)
     }
 
     private var modeSwitcher: some View {
         let currentSlot = activeSlot
-        return HStack(spacing: 2) {
-            modePillButton(tr("跟随定时", "Schedule"), slot: .schedule, active: currentSlot == .schedule) {
-                if currentSlot != .schedule {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)) {
+        let activeIndex: Int? = {
+            switch currentSlot {
+            case .schedule: return 0
+            case .automatic: return 1
+            case .profile: return 2
+            case nil: return nil
+            }
+        }()
+
+        return ZStack {
+            // Deterministic GeometryReader sliding pill — avoids matchedGeometryEffect
+            // and AppKit Menu(.borderlessButton) layout bugs on macOS 13-15 popovers.
+            GeometryReader { geo in
+                let spacing: CGFloat = 2
+                let slotWidth = max(0, (geo.size.width - spacing * 2) / 3)
+                if let index = activeIndex {
+                    modeSelectionBackground
+                        .frame(width: slotWidth, height: 28)
+                        .offset(x: CGFloat(index) * (slotWidth + spacing))
+                        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78), value: index)
+                }
+            }
+            .frame(height: 28)
+            .allowsHitTesting(false)
+
+            HStack(spacing: 2) {
+                modePillButton(tr("跟随定时", "Schedule"), active: currentSlot == .schedule) {
+                    if currentSlot != .schedule {
                         model.act("follow-schedule")
                     }
                 }
-            }
-            modePillButton(tr("系统自动", "Auto"), slot: .automatic, active: currentSlot == .automatic) {
-                if currentSlot != .automatic {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)) {
+                modePillButton(tr("系统自动", "Auto"), active: currentSlot == .automatic) {
+                    if currentSlot != .automatic {
                         model.act("restore-auto")
                     }
                 }
-            }
-
-            // Single unified Menu with .menuIndicator(.hidden) so there is strictly ONE chevron.
-            Menu {
-                ForEach(profiles, id: \.name) { profile in
-                    let isThis = currentSlot == .profile && (status?.activeProfile ?? status?.profile) == profile.name
-                    let title = L.profileName(id: profile.name, label: profile.label)
-                    Button {
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78)) {
-                            model.act("set-profile", profile: profile.name)
-                        }
-                    } label: {
-                        if isThis {
-                            Label(title, systemImage: "checkmark")
-                        } else {
-                            Text(title)
-                        }
+                PopoverProfileMenuButton(
+                    title: activeProfileLabel,
+                    active: currentSlot == .profile,
+                    profiles: profiles,
+                    selectedProfileID: activeProfileKey,
+                    onSelect: { name in
+                        model.act("set-profile", profile: name)
                     }
-                }
-            } label: {
-                HStack(spacing: 3.5) {
-                    Text(activeProfileLabel)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(InterfaceTint.mutedLabel(scheme))
-                }
-                .font(.system(size: 11.5, weight: currentSlot == .profile ? .semibold : .medium))
-                .foregroundStyle(currentSlot == .profile ? Color.primary : InterfaceTint.telemetryLabel(scheme))
-                .frame(maxWidth: .infinity, minHeight: 28)
-                .background {
-                    if currentSlot == .profile {
-                        modeSelectionBackground
-                    }
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                )
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .accessibilityLabel(tr("选择控温策略", "Select Fan Profile"))
         }
         .padding(3)
         .background {
@@ -564,23 +567,22 @@ struct PopoverView: View {
                         )
                 }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.78), value: currentSlot)
         .disabled(!model.online)
     }
 
-    private func modePillButton(_ title: String, slot: ModeSlot, active: Bool, action: @escaping () -> Void) -> some View {
+    private func modePillButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11.5, weight: active ? .semibold : .medium))
                 .foregroundStyle(active ? Color.primary : InterfaceTint.telemetryLabel(scheme))
                 .lineLimit(1)
-                .frame(maxWidth: .infinity, minHeight: 28)
-                .background {
-                    if active { modeSelectionBackground }
-                }
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
+                .frame(height: 28)
                 .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
@@ -596,7 +598,6 @@ struct PopoverView: View {
                     )
             }
             .shadow(color: Color.black.opacity(scheme == .dark ? 0.30 : 0.08), radius: 5, y: 2)
-            .matchedGeometryEffect(id: "pop-mode-pill", in: modeNamespace)
     }
 
     // MARK: - Quick Override Tiles & Precision RPM Slider
@@ -786,6 +787,91 @@ private struct PopoverActionTile: View {
         guard cursorPushed != active else { return }
         cursorPushed = active
         if active { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+    }
+}
+
+private final class MenuAnchorBox: ObservableObject {
+    weak var view: NSView?
+}
+
+private struct MenuAnchorView: NSViewRepresentable {
+    let box: MenuAnchorBox
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        box.view = view
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        box.view = nsView
+    }
+}
+
+private final class ProfileMenuProxy: NSObject {
+    private let handler: (String) -> Void
+    init(_ handler: @escaping (String) -> Void) { self.handler = handler }
+    @objc func choose(_ sender: NSMenuItem) {
+        if let name = sender.representedObject as? String { handler(name) }
+    }
+}
+
+private struct PopoverProfileMenuButton: View {
+    let title: String
+    let active: Bool
+    let profiles: [ProfileSnapshot]
+    let selectedProfileID: String?
+    let onSelect: (String) -> Void
+    @StateObject private var anchor = MenuAnchorBox()
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Button(action: showMenu) {
+            HStack(spacing: 3.5) {
+                Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .foregroundStyle(InterfaceTint.mutedLabel(scheme))
+            }
+            .font(.system(size: 11.5, weight: active ? .semibold : .medium))
+            .foregroundStyle(active ? Color.primary : InterfaceTint.telemetryLabel(scheme))
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .background {
+            MenuAnchorView(box: anchor)
+                .allowsHitTesting(false)
+        }
+        .accessibilityLabel(tr("选择控温策略", "Select Fan Profile"))
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func showMenu() {
+        guard !profiles.isEmpty, let view = anchor.view else { return }
+        let menu = NSMenu()
+        menu.appearance = AppTheme.shared.selection.nsAppearance
+        let proxy = ProfileMenuProxy { name in
+            onSelect(name)
+        }
+        for profile in profiles {
+            let itemTitle = L.profileName(id: profile.name, label: profile.label)
+            let item = NSMenuItem(title: itemTitle, action: #selector(ProfileMenuProxy.choose(_:)), keyEquivalent: "")
+            item.target = proxy
+            item.representedObject = profile.name
+            item.state = (active && selectedProfileID == profile.name) ? .on : .off
+            menu.addItem(item)
+        }
+        PopoverMenuCoordinator.isMenuOpen = true
+        defer { PopoverMenuCoordinator.isMenuOpen = false }
+        let origin = NSPoint(x: 0, y: view.isFlipped ? view.bounds.height + 4 : -4)
+        _ = withExtendedLifetime(proxy) {
+            menu.popUp(positioning: nil, at: origin, in: view)
+        }
     }
 }
 

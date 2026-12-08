@@ -97,7 +97,7 @@ struct ProfilesView: View {
 
             ForEach(ordered, id: \.self) { id in
                 if let profile = policy.profiles[id] {
-                    let active = model.online && model.status?.profile == id && model.status?.mode == "profile"
+                    let active = model.effectiveActiveProfileID == id
                     let linear = (profile.control?.strategy ?? policy.strategy) == "linear"
                     let isSelected = selected == id
                     HStack(spacing: 6) {
@@ -224,8 +224,9 @@ struct ProfilesView: View {
         let strategy = current.control?.strategy ?? policy.strategy
         let autoBelow = current.autoBelowC ?? defaults?.autoBelowC ?? model.profilesSnapshot?.autoBelowC ?? 58
         let hardwareMax = model.status?.fans.map(\.maxRPM).max() ?? 6800
-        let live = model.online && model.status?.profile == id ? model.status : nil
-        let runningThis = model.online && model.status?.profile == id && model.status?.mode == "profile"
+        let runningThis = model.effectiveActiveProfileID == id
+        let live = runningThis ? model.status : nil
+        let coolAuto = runningThis && model.optimisticMode == nil && model.status?.mode == "auto"
 
         let strategyBinding = Binding<String>(
             get: { profile.wrappedValue.control?.strategy ?? policy.strategy },
@@ -254,13 +255,23 @@ struct ProfilesView: View {
                     }
 
                 if runningThis {
+                    let badgeColor = coolAuto ? InterfaceTint.accent(scheme) : InterfaceTint.emerald(scheme)
                     HStack(spacing: 5) {
-                        Circle().fill(InterfaceTint.emerald(scheme)).frame(width: 5.5, height: 5.5)
-                        Text(tr("当前运行中", "Active Now")).font(.system(size: 11, weight: .semibold))
+                        Circle().fill(badgeColor).frame(width: 5.5, height: 5.5)
+                        Text(coolAuto ? tr("当前策略 · 低温自动", "Active · Auto") : tr("当前运行中", "Active Now"))
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
                     }
-                    .foregroundStyle(InterfaceTint.emerald(scheme))
+                    .foregroundStyle(badgeColor)
                     .padding(.horizontal, 9).padding(.vertical, 4)
-                    .background(InterfaceTint.emerald(scheme).opacity(scheme == .dark ? 0.16 : 0.11), in: Capsule())
+                    .background(badgeColor.opacity(scheme == .dark ? 0.16 : 0.11), in: Capsule())
+                } else if model.online && !model.policyDirty {
+                    Button(tr("立即启用", "Activate")) {
+                        model.act("set-profile", profile: id)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(model.busy)
                 }
 
                 Spacer(minLength: 4)

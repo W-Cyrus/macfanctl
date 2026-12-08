@@ -81,12 +81,17 @@ struct ConfigTests {
               "saving an unrelated setting must preserve the legacy text-only display")
 
         var animation = Config.defaults()
+        check(animation.menubarAnimate == false,
+              "default configuration keeps menu-bar icon stationary")
         animation.menubarAnimate = nil
-        check((try? RuntimeConfig.from(animation))?.menubarAnimate == true,
-              "legacy configurations enable menu-bar animation by default")
-        let disabledAnimation = try EditableConfig(menubarAnimate: false).applying(to: animation)
+        check((try? RuntimeConfig.from(animation))?.menubarAnimate == false,
+              "missing menubar_animate defaults to stationary menu-bar icon")
+        let enabledAnimation = try EditableConfig(menubarAnimate: true).applying(to: animation)
+        check((try? RuntimeConfig.from(enabledAnimation))?.menubarAnimate == true,
+              "enabling menu-bar animation survives settings saves")
+        let disabledAnimation = try EditableConfig(menubarAnimate: false).applying(to: enabledAnimation)
         check((try? RuntimeConfig.from(disabledAnimation))?.menubarAnimate == false,
-              "menu-bar animation preference survives settings saves")
+              "disabling menu-bar animation survives settings saves")
 
         try checkPresets()
 

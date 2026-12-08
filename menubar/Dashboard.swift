@@ -30,6 +30,7 @@ final class DashboardWindow {
     private let install: () -> Void
     private let openSettings: () -> Void
     private var controller: NSWindowController?
+    private var appearanceObserver: Any?
 
     init(model: DashboardModel, sampler: SystemMetricsSampler, install: @escaping () -> Void,
          openSettings: @escaping () -> Void) {
@@ -37,6 +38,15 @@ final class DashboardWindow {
         self.sampler = sampler
         self.install = install
         self.openSettings = openSettings
+        appearanceObserver = NotificationCenter.default.addObserver(
+            forName: .appAppearanceDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.controller?.window?.appearance = AppTheme.shared.selection.nsAppearance
+        }
+    }
+
+    deinit {
+        if let appearanceObserver { NotificationCenter.default.removeObserver(appearanceObserver) }
     }
 
     func show(_ page: DashboardPage? = nil) {
@@ -47,6 +57,7 @@ final class DashboardWindow {
                     rootView: DashboardView(model: model, sampler: sampler, install: install, openSettings: openSettings)
                 ))
             window.title = "MacFanCtl"
+            window.appearance = AppTheme.shared.selection.nsAppearance
             window.styleMask.insert(.fullSizeContentView)
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
@@ -58,6 +69,7 @@ final class DashboardWindow {
             window.setFrameAutosaveName("MacFanCtl.dashboard")
             controller = NSWindowController(window: window)
         }
+        controller?.window?.appearance = AppTheme.shared.selection.nsAppearance
         controller?.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         controller?.window?.makeKeyAndOrderFront(nil)
@@ -184,7 +196,42 @@ final class DashboardModel: ObservableObject {
     }
 
     var effectiveMenubarAnimate: Bool {
-        localMenubarAnimate ?? settings?.settings.menubarAnimate ?? profilesSnapshot?.menubarAnimate ?? true
+        localMenubarAnimate ?? settings?.settings.menubarAnimate ?? profilesSnapshot?.menubarAnimate ?? false
+    }
+
+    var effectiveAutoOverride: Bool {
+        if let optimisticMode {
+            switch optimisticMode {
+            case .automatic: return true
+            case .schedule, .profile, .clearingOverride: return false
+            case .override(let kind, _, _): return kind == "auto"
+            }
+        }
+        return status?.autoOverride == true
+    }
+
+    /// The profile currently governing control (including when temporarily handed
+    /// back to macOS below `auto_below_c`), synchronized across Popover and Console.
+    var effectiveActiveProfileID: String? {
+        if let optimisticMode {
+            switch optimisticMode {
+            case .profile(let id): return id
+            case .automatic: return nil
+            case .override(let kind, _, _):
+                return kind == "profile" ? status?.profile : nil
+            case .schedule, .clearingOverride:
+                break
+            }
+        }
+        guard online, let status else { return nil }
+        if status.autoOverride { return nil }
+        if let overrideKind = status.overrideKind, overrideKind != "profile" { return nil }
+        if status.mode == "fixed" { return nil }
+        if status.mode == "auto" && !status.profileOverride && status.effectiveAutoBelowC == nil {
+            return nil
+        }
+        let candidate = status.profile
+        return candidate.isEmpty || candidate == "-" ? nil : candidate
     }
 
     func setFanStyle(_ style: FanVisualStyle) {
@@ -320,7 +367,15 @@ final class DashboardModel: ObservableObject {
         online = Date().timeIntervalSince1970 - sample.timestamp < max(6, 3 * sample.poll)
         setConnection(online ? .running : .stale)
         guard online else { return }
+        let previousRuntimeProfile = status?.profile
+        let previousProfileOverride = status?.profileOverride
         status = sample
+        if !policyDirty,
+           (sample.profile != previousRuntimeProfile || sample.profileOverride != previousProfileOverride),
+           let synced = effectiveActiveProfileID,
+           policy?.policy.profiles[synced] != nil {
+            profileID = synced
+        }
         if history.last?.timestamp != sample.timestamp {
             history.append(sample)
             history.removeAll { $0.timestamp < sample.timestamp - 120 }
@@ -362,7 +417,12 @@ final class DashboardModel: ObservableObject {
         case "follow-schedule": optimisticMode = .schedule
         case "restore-auto": optimisticMode = .automatic
         case "set-profile":
-            if let profile { optimisticMode = .profile(profile) }
+            if let profile {
+                optimisticMode = .profile(profile)
+                if !policyDirty, policy == nil || policy?.policy.profiles[profile] != nil {
+                    profileID = profile
+                }
+            }
         case "resume":
             optimisticMode = (status?.profileOverride == true && status?.activeProfile != nil)
                 ? .profile(status!.activeProfile!) : .schedule
@@ -397,7 +457,9 @@ final class DashboardModel: ObservableObject {
 
     var selectedProfileID: String? {
         guard let policy = policy?.policy else { return nil }
-        return policy.profiles[profileID] != nil ? profileID : policy.activeProfile
+        if policy.profiles[profileID] != nil { return profileID }
+        if let active = effectiveActiveProfileID, policy.profiles[active] != nil { return active }
+        return policy.activeProfile
     }
 
     var policyDirty: Bool {
@@ -558,6 +620,7 @@ struct DashboardView: View {
     let install: () -> Void
     let openSettings: () -> Void
     @ObservedObject private var locale = AppLocale.shared
+    @ObservedObject private var theme = AppTheme.shared
     @ViewState private var visible = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
@@ -620,6 +683,7 @@ struct DashboardView: View {
             .id(locale.resolved)
         }
         .ignoresSafeArea(.container, edges: .top)
+        .preferredColorScheme(theme.selection.colorScheme)
         .font(.system(size: 13))
         .onAppear { setVisible(true); model.refresh() }
         .onDisappear { setVisible(false) }
@@ -687,12 +751,12 @@ struct DashboardView: View {
             ConnectionIndicator(model: model)
                 .padding(.trailing, compact ? 0 : 2)
             PearlActionPill(
-                title: model.status?.autoOverride == true ? tr("恢复控温", "Resume") : tr("恢复自动", "Auto"),
+                title: model.effectiveAutoOverride ? tr("恢复控温", "Resume") : tr("恢复自动", "Auto"),
                 symbol: "arrow.triangle.2.circlepath",
-                highlighted: model.status?.autoOverride == true,
+                highlighted: model.effectiveAutoOverride,
                 disabled: !model.online || model.busy
             ) {
-                model.act(model.status?.autoOverride == true ? "resume" : "restore-auto")
+                model.act(model.effectiveAutoOverride ? "resume" : "restore-auto")
             }
             CircularIconButton(symbol: "gearshape", label: tr("设置", "Settings"), size: 30, action: openSettings)
         }
