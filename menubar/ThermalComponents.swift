@@ -907,6 +907,7 @@ struct MetricsCards: View {
         let progress: Double?
         let valueSymbol: String?
         let detailSymbol: String?
+        var tooltip: String? = nil
     }
 
     var body: some View {
@@ -1009,6 +1010,7 @@ struct MetricsCards: View {
                 .padding(.horizontal, compact ? 10 : 14).padding(.vertical, compact || short ? 9 : 12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .accessibilityElement(children: .combine)
+                .help(values.tooltip ?? "")
             }
         }
     }
@@ -1049,12 +1051,19 @@ struct MetricsCards: View {
             }
             let fraction = Double(used) / Double(total)
             let unit = 1_073_741_824.0
+            let tooltip: String? = metrics.memoryBreakdown.map { b in
+                String(format: tr("App %.1f GB · 联动 %.1f GB · 压缩 %.1f GB · 缓存 %.1f GB",
+                                  "App %.1f GB · Wired %.1f GB · Compressed %.1f GB · Cached %.1f GB"),
+                       Double(b.app) / unit, Double(b.wired) / unit,
+                       Double(b.compressed) / unit, Double(b.cached) / unit)
+            }
             return Reading(
                 value: String(format: "%.1f GB", Double(used) / unit),
                 detail: String(format: "%.0f GB · %.0f%%", Double(total) / unit, fraction * 100),
                 progress: fraction,
                 valueSymbol: nil,
-                detailSymbol: nil
+                detailSymbol: nil,
+                tooltip: tooltip
             )
         case .power:
             let chip = status?.powerChipW

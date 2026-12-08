@@ -35,10 +35,19 @@ struct SystemMetrics {
         let read: Double
         let write: Double
     }
+    struct MemoryBreakdown: Equatable {
+        let used: UInt64
+        let total: UInt64
+        let app: UInt64
+        let wired: UInt64
+        let compressed: UInt64
+        let cached: UInt64
+    }
     var cpu: Double?
     var gpu: Double?
     var usedMemory: UInt64?
     var totalMemory: UInt64?
+    var memoryBreakdown: MemoryBreakdown?
     var disk: Traffic?
     var network: Traffic?
 }
@@ -49,13 +58,19 @@ final class SystemMetricsSampler: ObservableObject {
         var cpu: [UInt32]?
         var gpu: Double? = nil
         var memory: (used: UInt64, total: UInt64)?
+        var memoryBreakdown: SystemMetrics.MemoryBreakdown? = nil
         var disk: (UInt64, UInt64)?
         var network: (UInt64, UInt64)?
         var time: TimeInterval
     }
 
+    private static let keyShowInPopover = "ui.modules.showInPopover"
+    private static let keyShowInOverview = "ui.modules.showInOverview"
+
     @Published private(set) var metrics = SystemMetrics()
     @Published private(set) var modules: Set<MonitorModule>
+    @Published private(set) var showInPopover: Bool
+    @Published private(set) var showInOverview: Bool
     private(set) var activeConsumers: Set<Consumer> = []
     var isSampling: Bool { timer != nil }
     private var timer: Timer?
@@ -73,7 +88,36 @@ final class SystemMetricsSampler: ObservableObject {
         modules = Set(MonitorModule.allCases.filter {
             preferences.object(forKey: "ui.modules.\($0.rawValue)") as? Bool ?? MonitorModule.defaults.contains($0)
         })
+        showInPopover = preferences.object(forKey: Self.keyShowInPopover) as? Bool ?? true
+        showInOverview = preferences.object(forKey: Self.keyShowInOverview) as? Bool ?? true
         self.read = read
+    }
+
+    func isVisible(for consumer: Consumer) -> Bool {
+        guard !modules.isEmpty else { return false }
+        switch consumer {
+        case .popover: return showInPopover
+        case .overview: return showInOverview
+        }
+    }
+
+    private var shouldSample: Bool {
+        guard !modules.isEmpty else { return false }
+        return activeConsumers.contains { isVisible(for: $0) }
+    }
+
+    func setShowInPopover(_ enabled: Bool) {
+        guard enabled != showInPopover else { return }
+        showInPopover = enabled
+        preferences.set(enabled, forKey: Self.keyShowInPopover)
+        syncTimerState()
+    }
+
+    func setShowInOverview(_ enabled: Bool) {
+        guard enabled != showInOverview else { return }
+        showInOverview = enabled
+        preferences.set(enabled, forKey: Self.keyShowInOverview)
+        syncTimerState()
     }
 
     func setModule(_ module: MonitorModule, enabled: Bool) {
@@ -83,15 +127,47 @@ final class SystemMetricsSampler: ObservableObject {
         warmupWorkItem?.cancel()
         warmupWorkItem = nil
         resetSamples()
-        if isSampling {
-            sample()
-            scheduleWarmupIfNeeded()
+        syncTimerState(forceSample: true)
+    }
+
+    func setAllModules(enabled: Bool) {
+        let target: Set<MonitorModule> = enabled ? Set(MonitorModule.allCases) : []
+        guard target != modules else { return }
+        modules = target
+        for module in MonitorModule.allCases {
+            preferences.set(enabled, forKey: "ui.modules.\(module.rawValue)")
         }
+        warmupWorkItem?.cancel()
+        warmupWorkItem = nil
+        resetSamples()
+        syncTimerState(forceSample: true)
+    }
+
+    func resetDefaultModules() {
+        let target = MonitorModule.defaults
+        let changed = target != modules || !showInPopover || !showInOverview
+        guard changed else { return }
+        modules = target
+        showInPopover = true
+        showInOverview = true
+        for module in MonitorModule.allCases {
+            preferences.set(target.contains(module), forKey: "ui.modules.\(module.rawValue)")
+        }
+        preferences.set(true, forKey: Self.keyShowInPopover)
+        preferences.set(true, forKey: Self.keyShowInOverview)
+        warmupWorkItem?.cancel()
+        warmupWorkItem = nil
+        resetSamples()
+        syncTimerState(forceSample: true)
     }
 
     func setActive(_ consumer: Consumer, _ active: Bool) {
         if active { activeConsumers.insert(consumer) } else { activeConsumers.remove(consumer) }
-        if activeConsumers.isEmpty {
+        syncTimerState()
+    }
+
+    private func syncTimerState(forceSample: Bool = false) {
+        if !shouldSample {
             warmupWorkItem?.cancel()
             warmupWorkItem = nil
             if let timer {
@@ -104,6 +180,9 @@ final class SystemMetricsSampler: ObservableObject {
             timer.tolerance = 0.15
             self.timer = timer
             RunLoop.main.add(timer, forMode: .common)
+            sample()
+            scheduleWarmupIfNeeded()
+        } else if forceSample {
             sample()
             scheduleWarmupIfNeeded()
         }
@@ -163,7 +242,9 @@ final class SystemMetricsSampler: ObservableObject {
                 self.metrics = SystemMetrics(
                     cpu: cpu,
                     gpu: gpu,
-                    usedMemory: next.memory?.used, totalMemory: next.memory?.total,
+                    usedMemory: next.memory?.used ?? next.memoryBreakdown?.used,
+                    totalMemory: next.memory?.total ?? next.memoryBreakdown?.total,
+                    memoryBreakdown: next.memoryBreakdown,
                     disk: Self.rate(next.disk, previous: prior?.disk, elapsed: next.time - (prior?.time ?? next.time)),
                     network: Self.rate(next.network, previous: prior?.network, elapsed: next.time - (prior?.time ?? next.time)))
             }
@@ -192,9 +273,11 @@ final class SystemMetricsSampler: ObservableObject {
     static func readCounters(_ modules: Set<MonitorModule>) -> Counters {
         let host = mach_host_self()
         defer { mach_port_deallocate(mach_task_self_, host) }
+        let mem = modules.contains(.memory) ? memoryUsage(host) : nil
         return Counters(cpu: modules.contains(.cpu) ? cpuTicks(host) : nil,
                         gpu: modules.contains(.gpu) ? gpuUtilization() : nil,
-                        memory: modules.contains(.memory) ? memoryUsage(host) : nil,
+                        memory: mem.map { ($0.used, $0.total) },
+                        memoryBreakdown: mem,
                         disk: modules.contains(.disk) ? diskBytes() : nil,
                         network: modules.contains(.network) ? networkBytes() : nil,
                         time: ProcessInfo.processInfo.systemUptime)
@@ -236,7 +319,33 @@ final class SystemMetricsSampler: ObservableObject {
         return UnsafeBufferPointer(start: buffer, count: Int(count)).map { UInt32(bitPattern: $0) }
     }
 
-    private static func memoryUsage(_ host: host_t) -> (UInt64, UInt64)? {
+    /// Computes memory usage using the same formula as macOS Activity Monitor:
+    /// Memory Used = App Memory (internal - purgeable) + Wired + Compressed.
+    static func memoryBreakdown(from info: vm_statistics64, pageSize: UInt64, total: UInt64) -> SystemMetrics.MemoryBreakdown {
+        let appPages = info.internal_page_count > info.purgeable_count
+            ? UInt64(info.internal_page_count - info.purgeable_count)
+            : 0
+        let wiredPages = UInt64(info.wire_count)
+        let compressedPages = UInt64(info.compressor_page_count)
+        let cachedPages = UInt64(info.external_page_count) + UInt64(info.purgeable_count)
+
+        let appBytes = appPages.multipliedReportingOverflow(by: pageSize).partialValue
+        let wiredBytes = wiredPages.multipliedReportingOverflow(by: pageSize).partialValue
+        let compressedBytes = compressedPages.multipliedReportingOverflow(by: pageSize).partialValue
+        let cachedBytes = cachedPages.multipliedReportingOverflow(by: pageSize).partialValue
+        let usedPages = appPages + wiredPages + compressedPages
+        let usedBytes = min(total, usedPages.multipliedReportingOverflow(by: pageSize).partialValue)
+        return SystemMetrics.MemoryBreakdown(
+            used: usedBytes,
+            total: total,
+            app: appBytes,
+            wired: wiredBytes,
+            compressed: compressedBytes,
+            cached: cachedBytes
+        )
+    }
+
+    private static func memoryUsage(_ host: host_t) -> SystemMetrics.MemoryBreakdown? {
         var info = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -245,9 +354,12 @@ final class SystemMetricsSampler: ObservableObject {
             }
         }
         guard result == KERN_SUCCESS else { return nil }
+        var hostPageSize: vm_size_t = 0
+        let pageSize: UInt64 = host_page_size(host, &hostPageSize) == KERN_SUCCESS && hostPageSize > 0
+            ? UInt64(hostPageSize)
+            : UInt64(vm_kernel_page_size)
         let total = ProcessInfo.processInfo.physicalMemory
-        let pages = UInt64(info.active_count) + UInt64(info.wire_count) + UInt64(info.compressor_page_count)
-        return (min(total, pages * UInt64(vm_kernel_page_size)), total)
+        return memoryBreakdown(from: info, pageSize: pageSize, total: total)
     }
 
     private static func diskBytes() -> (UInt64, UInt64)? {

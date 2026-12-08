@@ -7,6 +7,7 @@ struct MenuBarTests {
         _ = NSApplication.shared
         checkStatusImage()
         checkSampler()
+        checkMemoryBreakdown()
         checkGPUSamplerAndHistory()
         checkLocalization()
         checkPopoverReanchor()
@@ -161,6 +162,58 @@ struct MenuBarTests {
         precondition(!sampler.isSampling && sampler.metrics.usedMemory == nil && sampler.metrics.gpu == nil)
         sampler.setModule(.network, enabled: true)
         precondition(defaults.bool(forKey: "ui.modules.network"))
+
+        // Visibility & master module controls pause background sampling when hidden or empty
+        sampler.setActive(.popover, true)
+        precondition(sampler.isSampling)
+        sampler.setShowInPopover(false)
+        precondition(!sampler.isSampling && !sampler.isVisible(for: .popover))
+        sampler.setActive(.overview, true)
+        precondition(sampler.isSampling && sampler.isVisible(for: .overview))
+        sampler.setShowInOverview(false)
+        precondition(!sampler.isSampling)
+        sampler.setShowInOverview(true)
+        precondition(sampler.isSampling)
+        sampler.setAllModules(enabled: false)
+        precondition(sampler.modules.isEmpty && !sampler.isSampling)
+        sampler.resetDefaultModules()
+        precondition(sampler.modules == MonitorModule.defaults && sampler.showInPopover && sampler.showInOverview && sampler.isSampling)
+        sampler.setActive(.popover, false)
+        sampler.setActive(.overview, false)
+        precondition(!sampler.isSampling)
+    }
+
+    static func checkMemoryBreakdown() {
+        var info = vm_statistics64()
+        info.active_count = 1_000_000          // includes file-backed active pages (old buggy formula)
+        info.inactive_count = 900_000
+        info.internal_page_count = 1_500_000   // anonymous pages
+        info.purgeable_count = 100_000         // purgeable anonymous pages
+        info.external_page_count = 800_000     // file-backed pages
+        info.wire_count = 250_000              // wired pages
+        info.compressor_page_count = 150_000   // pages occupied by compressor
+
+        let pageSize: UInt64 = 16_384
+        let total: UInt64 = 48 * 1_073_741_824
+        let breakdown = SystemMetricsSampler.memoryBreakdown(from: info, pageSize: pageSize, total: total)
+
+        let expectedApp: UInt64 = (1_500_000 - 100_000) * pageSize
+        let expectedWired: UInt64 = 250_000 * pageSize
+        let expectedCompressed: UInt64 = 150_000 * pageSize
+        let expectedCached: UInt64 = (800_000 + 100_000) * pageSize
+        let expectedUsed = expectedApp + expectedWired + expectedCompressed
+        precondition(breakdown.app == expectedApp)
+        precondition(breakdown.wired == expectedWired)
+        precondition(breakdown.compressed == expectedCompressed)
+        precondition(breakdown.cached == expectedCached)
+        precondition(breakdown.used == expectedUsed)
+        precondition(breakdown.total == total)
+
+        // Guard against purgeable > internal underflow
+        info.internal_page_count = 10
+        info.purgeable_count = 50
+        let safe = SystemMetricsSampler.memoryBreakdown(from: info, pageSize: pageSize, total: total)
+        precondition(safe.app == 0 && safe.used == expectedWired + expectedCompressed)
     }
 
     static func checkGPUSamplerAndHistory() {
