@@ -637,5 +637,23 @@ struct ControlTests {
             check(hardware.targetWrites > beforeTamperWrites && hardware.targets["F1Tg"] == 4900,
                   "external target tamper must trigger warning and immediate re-assertion")
         }
+
+        // 5. Power-gated GPU thermal diode dropouts are filtered cleanly without affecting valid or cold-room temps.
+        do {
+            let gated = SMCDevice.filterPowerGatedGPU(
+                samples: [("Tg0f", 7.2), ("Tg0j", 8.5)], cpu: 36.0, mode: "max")
+            check(gated.value == nil && gated.samples.isEmpty,
+                  "power-gated GPU readings (<15C while CPU is warm) must be filtered out")
+
+            let mixed = SMCDevice.filterPowerGatedGPU(
+                samples: [("Tg0f", 7.2), ("Tg0j", 41.5)], cpu: 36.0, mode: "avg")
+            check(near(mixed.value ?? 0, 41.5) && mixed.samples.count == 1,
+                  "mixed GPU samples must discard power-gated diodes before averaging")
+
+            let coldRoom = SMCDevice.filterPowerGatedGPU(
+                samples: [("Tg0f", 14.0)], cpu: 18.0, mode: "max")
+            check(near(coldRoom.value ?? 0, 14.0),
+                  "genuine cold-room GPU readings must be preserved when CPU is also cold")
+        }
     }
 }

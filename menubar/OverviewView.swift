@@ -1,6 +1,91 @@
 import Charts
 import SwiftUI
 
+enum OverviewChartMath {
+    struct SeriesPoint: Identifiable, Equatable {
+        let id: String
+        let segment: String
+        let time: Date
+        let value: Double
+    }
+
+    /// Rejects implausible GPU power-gated diode dropouts (< 15°C or far colder than
+    /// the warm CPU on the same Apple Silicon die) so charts never plummet off-axis.
+    static func sanitizedGPUTemp(gpu: Double?, cpu: Double?) -> Double? {
+        guard let gpu, gpu.isFinite, gpu >= 15.0, gpu <= 125.0 else { return nil }
+        if let cpu, cpu.isFinite, cpu >= 25.0, gpu < 20.0, cpu - gpu >= 15.0 {
+            return nil
+        }
+        return gpu
+    }
+
+    /// Guarantees every plotted temperature point sits strictly inside the returned domain.
+    static func temperatureDomain(history: [StatusSnapshot], autoBelow: Double?) -> ClosedRange<Double> {
+        var values: [Double] = []
+        values.reserveCapacity(history.count * 2 + 1)
+        for sample in history {
+            if let cpu = sample.tempCPU, cpu.isFinite { values.append(cpu) }
+            if let gpu = sanitizedGPUTemp(gpu: sample.tempGPU, cpu: sample.tempCPU) { values.append(gpu) }
+        }
+        if let threshold = autoBelow, threshold.isFinite, threshold > 0 { values.append(threshold) }
+        guard let low = values.min(), let high = values.max() else { return 30...100 }
+        let lower = max(0, (low / 5).rounded(.down) * 5 - 5)
+        let upper = max(lower + 20, min(120, (high / 5).rounded(.up) * 5 + 5))
+        return lower...upper
+    }
+
+    /// Splits a sampled series into contiguous runs, breaking lines across nil gaps
+    /// or long sampling pauses so Swift Charts never draws misleading diagonal bridges.
+    static func contiguousSegments(
+        from history: [StatusSnapshot],
+        prefix: String,
+        value: (StatusSnapshot) -> Double?
+    ) -> [SeriesPoint] {
+        var points: [SeriesPoint] = []
+        points.reserveCapacity(history.count)
+        var segmentIndex = 0
+        var inSegment = false
+        var lastTimestamp: Double?
+
+        for (idx, sample) in history.enumerated() {
+            guard let reading = value(sample), reading.isFinite else {
+                if inSegment {
+                    segmentIndex += 1
+                    inSegment = false
+                }
+                lastTimestamp = nil
+                continue
+            }
+            if let prev = lastTimestamp {
+                let gapThreshold = max(12.0, sample.poll * 4.0)
+                if sample.timestamp - prev > gapThreshold {
+                    segmentIndex += 1
+                }
+            }
+            let segKey = "\(prefix)-\(segmentIndex)"
+            points.append(SeriesPoint(
+                id: "\(segKey)-\(idx)",
+                segment: segKey,
+                time: Date(timeIntervalSince1970: sample.timestamp),
+                value: reading
+            ))
+            inSegment = true
+            lastTimestamp = sample.timestamp
+        }
+        return points
+    }
+}
+
+private struct ChartPlotClipModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.chartPlotStyle { $0.clipped() }.clipped()
+        } else {
+            content.clipped()
+        }
+    }
+}
+
 struct OverviewView: View {
     @ObservedObject var model: DashboardModel
     @ObservedObject var sampler: SystemMetricsSampler
@@ -18,7 +103,9 @@ struct OverviewView: View {
         let _ = locale.resolved
         VStack(spacing: compact ? 10 : 12) {
             hero
-            MetricsCards(sampler: sampler, status: status, short: compact)
+            if sampler.showInOverview {
+                MetricsCards(sampler: sampler, status: status, short: compact)
+            }
             if !model.history.isEmpty {
                 if compact {
                     VStack(spacing: 10) {
@@ -97,8 +184,49 @@ struct OverviewView: View {
         .shadow(color: Color.black.opacity(scheme == .dark ? 0.16 : 0.025), radius: 3, x: 0, y: 1)
     }
 
+    private var controlStatusSummary: String {
+        if let optimistic = model.optimisticMode {
+            switch optimistic {
+            case .schedule:
+                return tr("跟随定时", "Schedule")
+            case .automatic:
+                return tr("系统自动", "System Auto")
+            case .profile(let id):
+                let label = model.profilesSnapshot?.profiles.first(where: { $0.name == id })?.label
+                    ?? model.policy?.policy.profiles[id]?.label
+                return "\(tr("手动", "Manual")) · \(L.profileName(id: id, label: label))"
+            case .override(_, let label, _):
+                return L.overrideLabel(label)
+            case .clearingOverride:
+                return tr("正在还原…", "Resetting…")
+            }
+        }
+        guard let status else { return model.connection }
+        if status.autoOverride {
+            return tr("系统自动", "System Auto")
+        }
+        let profileName = L.profileName(id: status.profile, label: status.profileLabel)
+        if status.profileOverride {
+            if status.mode == "auto" {
+                return "\(tr("手动", "Manual")) · \(profileName) (\(tr("低温自动", "Auto")))"
+            }
+            return "\(tr("手动", "Manual")) · \(profileName)"
+        }
+        if status.mode == "fixed" {
+            return "\(tr("定时", "Schedule")) · \(L.modeLabel(status: status))"
+        }
+        if status.mode == "auto" && status.effectiveAutoBelowC == nil {
+            return "\(tr("定时", "Schedule")) · \(tr("系统自动", "System Auto"))"
+        }
+        return "\(tr("定时", "Schedule")) · \(profileName)"
+    }
+
     private func heroHeader(band: ThermalBand, peak: Double?) -> some View {
-        HStack(spacing: 9) {
+        let profiles = model.profilesSnapshot?.profiles ?? []
+        let activeProfileID = model.effectiveActiveProfileID
+        let isOverride = status?.overrideKind != nil && model.optimisticMode != .clearingOverride
+
+        return HStack(spacing: 8) {
             Text(tr("实时监控", "Live Monitor"))
                 .font(.system(size: 14.5, weight: .semibold))
                 .foregroundStyle(.primary)
@@ -109,29 +237,132 @@ struct OverviewView: View {
             if let hold = status?.downshiftHoldRemaining, hold > 0 {
                 DownshiftReadout(remaining: hold, compact: compact)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
             if let status {
-                if status.overrideKind != nil {
-                    HStack(spacing: 5) {
-                        Image(systemName: "timer")
-                        Text(L.overrideLabel(status.overrideLabel))
-                        TimelineView(.periodic(from: .now, by: 1)) { time in
-                            Text(model.overrideRemaining(at: time.date).map(countdownText) ?? tr("持续中", "Active"))
-                                .monospacedDigit()
+                if isOverride {
+                    HStack(spacing: 6) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "timer")
+                            Text(L.overrideLabel(status.overrideLabel))
+                            TimelineView(.periodic(from: .now, by: 1)) { time in
+                                Text(model.overrideRemaining(at: time.date).map(countdownText) ?? tr("持续中", "Active"))
+                                    .monospacedDigit()
+                            }
                         }
+                        Button(tr("还原", "Reset")) {
+                            model.act("clear-override")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .disabled(model.busy)
                     }
-                    .help(tr("从菜单栏快捷仪表盘可还原接管", "Reset temporary override from the menu bar popover"))
                 } else {
-                    Text("\(L.profileName(id: status.profile, label: status.profileLabel)) · \(L.modeLabel(status: status))")
-                        .help(status.schedule)
+                    Menu {
+                        Button {
+                            model.act("follow-schedule")
+                        } label: {
+                            if !model.effectiveAutoOverride && !status.profileOverride && model.optimisticMode != .profile(activeProfileID ?? "") {
+                                Label(tr("跟随定时", "Follow Schedule"), systemImage: "checkmark")
+                            } else {
+                                Text(tr("跟随定时", "Follow Schedule"))
+                            }
+                        }
+                        Button {
+                            model.act("restore-auto")
+                        } label: {
+                            if model.effectiveAutoOverride {
+                                Label(tr("系统自动", "System Auto"), systemImage: "checkmark")
+                            } else {
+                                Text(tr("系统自动", "System Auto"))
+                            }
+                        }
+                        if !profiles.isEmpty {
+                            Divider()
+                            ForEach(profiles, id: \.name) { profile in
+                                let isManualThis = (model.optimisticMode == .profile(profile.name))
+                                    || (model.optimisticMode == nil && status.profileOverride && !status.autoOverride && status.profile == profile.name)
+                                let title = L.profileName(id: profile.name, label: profile.label)
+                                Button {
+                                    model.act("set-profile", profile: profile.name)
+                                } label: {
+                                    if isManualThis {
+                                        Label(title, systemImage: "checkmark")
+                                    } else {
+                                        Text(title)
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        Text("\(controlStatusSummary) ▾")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(InterfaceTint.telemetryLabel(scheme))
+                            .lineLimit(1)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(InterfaceTint.cardSubtle(scheme), in: Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(
+                            scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                            lineWidth: 0.75
+                        )
+                    }
+                    .disabled(model.busy)
+                    .help(status.schedule)
                 }
             } else {
                 Text(model.connection)
             }
+
+            telemetryOptionsMenu
         }
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(InterfaceTint.telemetryLabel(scheme))
         .lineLimit(1)
+    }
+
+    private var telemetryOptionsMenu: some View {
+        Menu {
+            Toggle(tr("在控制台显示监控卡片", "Show Cards in Console"), isOn: Binding(
+                get: { sampler.showInOverview },
+                set: { sampler.setShowInOverview($0) }
+            ))
+            Toggle(tr("在菜单栏面板显示", "Show in Menu Bar Popover"), isOn: Binding(
+                get: { sampler.showInPopover },
+                set: { sampler.setShowInPopover($0) }
+            ))
+            Divider()
+            ForEach(MonitorModule.allCases) { module in
+                Toggle(module.title, isOn: Binding(
+                    get: { sampler.modules.contains(module) },
+                    set: { sampler.setModule(module, enabled: $0) }
+                ))
+            }
+            Divider()
+            Button(tr("全部开启", "Show All")) { sampler.setAllModules(enabled: true) }
+            Button(tr("全部隐藏", "Hide All")) { sampler.setAllModules(enabled: false) }
+        } label: {
+            Image(systemName: "square.grid.2x2")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(InterfaceTint.telemetryLabel(scheme))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(width: 24, height: 24)
+        .background(InterfaceTint.cardSubtle(scheme), in: Circle())
+        .overlay {
+            Circle().strokeBorder(
+                scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06),
+                lineWidth: 0.75
+            )
+        }
+        .help(tr("自定义 CPU、GPU 等显示项", "Customize CPU, GPU, and system metrics"))
+        .accessibilityLabel(tr("自定义监控显示项", "Customize displayed metrics"))
     }
 
     private func thermalDialCluster(peak: Double?, band: ThermalBand) -> some View {
@@ -191,7 +422,7 @@ struct OverviewView: View {
     @ViewBuilder
     private var fansCluster: some View {
         if let status, !status.fans.isEmpty {
-            let columns = [GridItem(.adaptive(minimum: compact ? 148 : 176), spacing: 12, alignment: .leading)]
+            let columns = [GridItem(.adaptive(minimum: compact ? 210 : 176), spacing: 12, alignment: .leading)]
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(status.fans, id: \.index) { fan in
                     fanUnitCard(fan)
@@ -274,12 +505,7 @@ struct OverviewView: View {
     // MARK: - Rigorous Zero-Jump Dual 2-Minute Charts
 
     private var temperatureDomain: ClosedRange<Double> {
-        var values = model.history.flatMap { [$0.tempCPU, $0.tempGPU].compactMap { $0 } }
-        if let threshold = status?.effectiveAutoBelowC, threshold > 0 { values.append(threshold) }
-        guard let low = values.min(), let high = values.max() else { return 40...100 }
-        let lower = max(25, (low / 5).rounded(.down) * 5 - 5)
-        let upper = min(105, (high / 5).rounded(.up) * 5 + 5)
-        return lower...max(lower + 20, upper)
+        OverviewChartMath.temperatureDomain(history: model.history, autoBelow: status?.effectiveAutoBelowC)
     }
 
     private var speedUpperBound: Double {
@@ -316,7 +542,12 @@ struct OverviewView: View {
     private var temperatureChart: some View {
         let latest = model.history.last
         let active = nearest ?? latest
-        let cpuValues = model.history.compactMap(\.tempCPU)
+        let domain = temperatureDomain
+        let cpuSeries = OverviewChartMath.contiguousSegments(from: model.history, prefix: "CPU") { $0.tempCPU }
+        let gpuSeries = OverviewChartMath.contiguousSegments(from: model.history, prefix: "GPU") {
+            OverviewChartMath.sanitizedGPUTemp(gpu: $0.tempGPU, cpu: $0.tempCPU)
+        }
+        let cpuValues = cpuSeries.map(\.value)
         let peakCPU = cpuValues.max()
         let avgCPU = cpuValues.isEmpty ? nil : cpuValues.reduce(0, +) / Double(cpuValues.count)
         let accent = InterfaceTint.accent(scheme)
@@ -325,39 +556,46 @@ struct OverviewView: View {
 
         let readoutText: String = {
             guard let active else { return "—" }
+            let cleanGPU = OverviewChartMath.sanitizedGPUTemp(gpu: active.tempGPU, cpu: active.tempCPU)
             if nearest != nil {
                 let timeStr = Self.clockFormatter.string(from: Date(timeIntervalSince1970: active.timestamp))
                 return "\(timeStr) (\(relativeTimeTag(for: active))) · CPU \(temperatureText(active.tempCPU))"
             }
-            return "CPU \(temperatureText(active.tempCPU)) · GPU \(temperatureText(active.tempGPU))"
+            return "CPU \(temperatureText(active.tempCPU)) · GPU \(temperatureText(cleanGPU))"
         }()
 
         return chartPanel(tr("近两分钟温度", "2m Temperature"), unit: "°C", readout: readoutText, inspecting: nearest != nil) {
             Chart {
-                ForEach(model.history, id: \.timestamp) { sample in
-                    let time = Date(timeIntervalSince1970: sample.timestamp)
-                    if let cpu = sample.tempCPU {
-                        AreaMark(
-                            x: .value("Time", time),
-                            yStart: .value("Base", temperatureDomain.lowerBound),
-                            yEnd: .value("C", cpu)
-                        )
-                        .interpolationMethod(.catmullRom)
-                        .foregroundStyle(LinearGradient(
-                            colors: [accent.opacity(0.22), accent.opacity(0.0)],
-                            startPoint: .top, endPoint: .bottom
-                        ))
-                        LineMark(x: .value("Time", time), y: .value("C", cpu))
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(by: .value("Sensor", "CPU"))
-                            .lineStyle(StrokeStyle(lineWidth: 2.1, lineCap: .round, lineJoin: .round))
-                    }
-                    if let gpu = sample.tempGPU {
-                        LineMark(x: .value("Time", time), y: .value("C", gpu))
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(by: .value("Sensor", "GPU"))
-                            .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
-                    }
+                ForEach(cpuSeries) { pt in
+                    AreaMark(
+                        x: .value("Time", pt.time),
+                        yStart: .value("Base", domain.lowerBound),
+                        yEnd: .value("C", pt.value),
+                        series: .value("Series", pt.segment)
+                    )
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(LinearGradient(
+                        colors: [accent.opacity(0.22), accent.opacity(0.0)],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                    LineMark(
+                        x: .value("Time", pt.time),
+                        y: .value("C", pt.value),
+                        series: .value("Series", pt.segment)
+                    )
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(accent)
+                    .lineStyle(StrokeStyle(lineWidth: 2.1, lineCap: .round, lineJoin: .round))
+                }
+                ForEach(gpuSeries) { pt in
+                    LineMark(
+                        x: .value("Time", pt.time),
+                        y: .value("C", pt.value),
+                        series: .value("Series", pt.segment)
+                    )
+                    .interpolationMethod(.monotone)
+                    .foregroundStyle(alternate)
+                    .lineStyle(StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
                 }
                 if let threshold = status?.effectiveAutoBelowC, threshold > 0 {
                     RuleMark(y: .value("Auto", threshold))
@@ -375,7 +613,7 @@ struct OverviewView: View {
                             .foregroundStyle(accent)
                             .symbolSize(52)
                     }
-                    if let gpu = sample.tempGPU {
+                    if let gpu = OverviewChartMath.sanitizedGPUTemp(gpu: sample.tempGPU, cpu: sample.tempCPU) {
                         PointMark(x: .value("Time", time), y: .value("C", gpu))
                             .foregroundStyle(alternate)
                             .symbolSize(42)
@@ -383,16 +621,17 @@ struct OverviewView: View {
                 }
             }
             .chartLegend(.hidden)
-            .chartForegroundStyleScale(["CPU": accent, "GPU": alternate])
-            .chartYScale(domain: temperatureDomain)
+            .chartYScale(domain: domain)
             .chartXScale(domain: historyRange)
             .chartXAxis { relativeTimeAxis }
             .chartYAxis { integerAxis }
+            .modifier(ChartPlotClipModifier())
             .chartOverlay { proxy in
                 hoverOverlay(proxy) { sample in
                     let time = Self.clockFormatter.string(from: Date(timeIntervalSince1970: sample.timestamp))
+                    let cleanGPU = OverviewChartMath.sanitizedGPUTemp(gpu: sample.tempGPU, cpu: sample.tempCPU)
                     return ("\(time) \(relativeTimeTag(for: sample))",
-                            "CPU \(temperatureText(sample.tempCPU)) · GPU \(temperatureText(sample.tempGPU))")
+                            "CPU \(temperatureText(sample.tempCPU)) · GPU \(temperatureText(cleanGPU))")
                 }
             }
             .frame(height: compact ? 116 : 144)
@@ -422,6 +661,14 @@ struct OverviewView: View {
         let fan1Key = tr("风扇 1", "Fan 1")
         let fan2Key = tr("风扇 2", "Fan 2")
         let targetKey = tr("目标", "Target")
+        let fanIndices = Array(Set(model.history.flatMap { $0.fans.map(\.index) })).sorted()
+        let primaryFanIndex = fanIndices.first
+        let primaryArea = primaryFanIndex.map { idx in
+            OverviewChartMath.contiguousSegments(from: model.history, prefix: "FanArea-\(idx)") { sample in
+                sample.fans.first(where: { $0.index == idx })?.actual
+            }
+        } ?? []
+        let targetSeries = OverviewChartMath.contiguousSegments(from: model.history, prefix: "Target") { $0.targetRPM }
 
         let readoutText: String = {
             guard let active else { return "—" }
@@ -438,31 +685,41 @@ struct OverviewView: View {
 
         return chartPanel(tr("近两分钟转速", "2m Fan Speed"), unit: "RPM", readout: readoutText, inspecting: nearest != nil) {
             Chart {
-                ForEach(model.history, id: \.timestamp) { sample in
-                    let time = Date(timeIntervalSince1970: sample.timestamp)
-                    if let firstFan = sample.fans.first {
-                        AreaMark(
-                            x: .value("Time", time),
-                            yStart: .value("Base", 0),
-                            yEnd: .value("RPM", firstFan.actual)
+                ForEach(primaryArea) { pt in
+                    AreaMark(
+                        x: .value("Time", pt.time),
+                        yStart: .value("Base", 0),
+                        yEnd: .value("RPM", pt.value),
+                        series: .value("Series", pt.segment)
+                    )
+                    .foregroundStyle(LinearGradient(
+                        colors: [mint.opacity(0.20), mint.opacity(0.0)],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                }
+                ForEach(fanIndices, id: \.self) { fanIndex in
+                    let series = OverviewChartMath.contiguousSegments(from: model.history, prefix: "Fan-\(fanIndex)") { sample in
+                        sample.fans.first(where: { $0.index == fanIndex })?.actual
+                    }
+                    ForEach(series) { pt in
+                        LineMark(
+                            x: .value("Time", pt.time),
+                            y: .value("RPM", pt.value),
+                            series: .value("Series", pt.segment)
                         )
-                        .foregroundStyle(LinearGradient(
-                            colors: [mint.opacity(0.20), mint.opacity(0.0)],
-                            startPoint: .top, endPoint: .bottom
-                        ))
+                        .foregroundStyle(fanIndex == 0 ? mint : alternate)
+                        .lineStyle(StrokeStyle(lineWidth: fanIndex == 0 ? 2.1 : 1.7, lineCap: .round, lineJoin: .round))
                     }
-                    ForEach(sample.fans, id: \.index) { fan in
-                        let seriesName = tr("风扇 \(fan.index + 1)", "Fan \(fan.index + 1)")
-                        LineMark(x: .value("Time", time), y: .value("RPM", fan.actual))
-                            .foregroundStyle(by: .value("Fan", seriesName))
-                            .lineStyle(StrokeStyle(lineWidth: fan.index == 0 ? 2.1 : 1.7, lineCap: .round, lineJoin: .round))
-                    }
-                    if let target = sample.targetRPM {
-                        LineMark(x: .value("Time", time), y: .value("RPM", target), series: .value("Fan", targetKey))
-                            .foregroundStyle(by: .value("Fan", targetKey))
-                            .lineStyle(StrokeStyle(lineWidth: 1.35, dash: [4, 3]))
-                            .interpolationMethod(status?.effectiveStrategy == "step" ? .stepEnd : .linear)
-                    }
+                }
+                ForEach(targetSeries) { pt in
+                    LineMark(
+                        x: .value("Time", pt.time),
+                        y: .value("RPM", pt.value),
+                        series: .value("Series", pt.segment)
+                    )
+                    .foregroundStyle(warm)
+                    .lineStyle(StrokeStyle(lineWidth: 1.35, dash: [4, 3]))
+                    .interpolationMethod(status?.effectiveStrategy == "step" ? .stepEnd : .linear)
                 }
                 if let sample = nearest {
                     let time = Date(timeIntervalSince1970: sample.timestamp)
@@ -477,11 +734,11 @@ struct OverviewView: View {
                 }
             }
             .chartLegend(.hidden)
-            .chartForegroundStyleScale([fan1Key: mint, fan2Key: alternate, targetKey: warm])
             .chartYScale(domain: 0...speedUpperBound)
             .chartXScale(domain: historyRange)
             .chartXAxis { relativeTimeAxis }
             .chartYAxis { rpmAxis }
+            .modifier(ChartPlotClipModifier())
             .chartOverlay { proxy in
                 hoverOverlay(proxy) { sample in
                     let time = Self.clockFormatter.string(from: Date(timeIntervalSince1970: sample.timestamp))

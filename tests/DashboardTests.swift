@@ -29,6 +29,56 @@ struct DashboardTests {
         precondition(ScheduleTimeline.segments(start: 1320, end: 180) == [1320..<1440, 0..<180])
         precondition(ScheduleTimeline.segments(start: 480, end: 480) == [0..<1440])
         precondition(ScheduleTimeline.snapped(1334) == 1335 && ScheduleTimeline.clock(1440) == "24:00")
+        precondition(ScheduleTimeline.isOvernight(start: 1320, end: 480))
+        precondition(!ScheduleTimeline.isOvernight(start: 480, end: 1080))
+        precondition(!ScheduleTimeline.isOvernight(start: 480, end: 0))
+        precondition(ScheduleTimeline.duration(start: 1320, end: 480) == 600)
+        // Moving bars preserves duration cleanly across midnight and 24:00
+        let movedToMidnight = ScheduleTimeline.moved(originStart: 480, originEnd: 1080, deltaMinutes: 360)
+        precondition(movedToMidnight.start == 840 && movedToMidnight.end == 1440)
+        let movedOvernight = ScheduleTimeline.moved(originStart: 480, originEnd: 1080, deltaMinutes: 420)
+        precondition(movedOvernight.start == 900 && movedOvernight.end == 60)
+        let movedBackSameDay = ScheduleTimeline.moved(originStart: 1320, originEnd: 480, deltaMinutes: 120)
+        precondition(movedBackSameDay.start == 0 && movedBackSameDay.end == 600)
+        // Resizing handles supports creating cross-day intervals without collapsing to 0/24h flash
+        let crossEnd = ScheduleTimeline.resized(originStart: 1320, originEnd: 1440, draggingStart: false, targetMinute: 480)
+        precondition(crossEnd.start == 1320 && crossEnd.end == 480)
+        let crossStart = ScheduleTimeline.resized(originStart: 0, originEnd: 480, draggingStart: true, targetMinute: 1320)
+        precondition(crossStart.start == 1320 && crossStart.end == 480)
+        let nonCollapse = ScheduleTimeline.resized(originStart: 480, originEnd: 1080, draggingStart: false, targetMinute: 480)
+        precondition(nonCollapse.start == 480 && nonCollapse.end == 495)
+        let fullDay = ScheduleTimeline.resized(originStart: 480, originEnd: 1440, draggingStart: true, targetMinute: 0)
+        precondition(fullDay.start == 0 && fullDay.end == 1440)
+
+        // Appearance theme persistence
+        let themeSuite = "macfanctl.theme.\(UUID())"
+        let themePrefs = UserDefaults(suiteName: themeSuite)!
+        defer { themePrefs.removePersistentDomain(forName: themeSuite) }
+        let theme = AppTheme(preferences: themePrefs)
+        precondition(theme.selection == .system && theme.selection.colorScheme == nil && theme.selection.nsAppearance == nil)
+        theme.setAppearance(.dark)
+        precondition(theme.selection == .dark && theme.selection.colorScheme == .dark && theme.selection.nsAppearance != nil)
+        let reloadedTheme = AppTheme(preferences: themePrefs)
+        precondition(reloadedTheme.selection == .dark)
+        reloadedTheme.setAppearance(.light)
+        precondition(reloadedTheme.selection == .light && reloadedTheme.selection.colorScheme == .light)
+
+        // Chart sanitization, domain bounds, and contiguous segment splitting
+        precondition(OverviewChartMath.sanitizedGPUTemp(gpu: 7.5, cpu: 36.0) == nil)
+        precondition(OverviewChartMath.sanitizedGPUTemp(gpu: 18.0, cpu: 36.0) == nil)
+        precondition(OverviewChartMath.sanitizedGPUTemp(gpu: 40.5, cpu: 36.0) == 40.5)
+        var s1 = StatusSnapshot.stopped(); s1.running = true; s1.poll = 2; s1.timestamp = 1000; s1.tempCPU = 22; s1.tempGPU = 8; s1.targetRPM = 3000
+        var s2 = StatusSnapshot.stopped(); s2.running = true; s2.poll = 2; s2.timestamp = 1002; s2.tempCPU = 24; s2.tempGPU = 40; s2.targetRPM = nil
+        var s3 = StatusSnapshot.stopped(); s3.running = true; s3.poll = 2; s3.timestamp = 1004; s3.tempCPU = 26; s3.tempGPU = 42; s3.targetRPM = 2800
+        let dom = OverviewChartMath.temperatureDomain(history: [s1, s2, s3], autoBelow: 52)
+        precondition(dom.lowerBound <= 22 && dom.upperBound >= 52, "domain must always contain all plotted points")
+        let targetSegs = OverviewChartMath.contiguousSegments(from: [s1, s2, s3], prefix: "Target") { $0.targetRPM }
+        precondition(targetSegs.count == 2 && targetSegs[0].segment != targetSegs[1].segment,
+                     "nil target gaps must split into separate segments")
+        let gpuSegs = OverviewChartMath.contiguousSegments(from: [s1, s2, s3], prefix: "GPU") {
+            OverviewChartMath.sanitizedGPUTemp(gpu: $0.tempGPU, cpu: $0.tempCPU)
+        }
+        precondition(gpuSegs.count == 2 && gpuSegs[0].value == 40 && gpuSegs[1].value == 42)
 
         let expectedEn: [(String, String)] = [
             ("quiet", "Quiet"),
@@ -110,7 +160,29 @@ struct DashboardTests {
         model.refresh()
         wait { model.online && model.savedPolicy != nil && model.settings != nil && !model.busy }
         precondition(model.status?.powerSystemW == 18.3 && model.profilesSnapshot?.menubarAnimate == false)
+        precondition(model.effectiveMenubarAnimate == false)
         precondition(model.history.count == 1 && !model.policyDirty)
+
+        // Switching strategy (e.g. from Popover) must immediately sync Console active/selected profile
+        // even when temperature is below auto_below_c (mode == "auto").
+        model.act("set-profile", profile: "performance")
+        precondition(model.effectiveActiveProfileID == "performance" && model.selectedProfileID == "performance")
+        wait { shared.hasPending() && !model.busy }
+        guard case .setProfile("performance")? = shared.drain().first else { fatalError("set-profile missing from socket") }
+        sample.timestamp += 0.25
+        sample.mode = "auto"
+        sample.profile = "performance"
+        sample.activeProfile = "performance"
+        sample.profileOverride = true
+        sample.autoOverride = false
+        sample.effectiveAutoBelowC = 52
+        shared.updateSnapshot(sample)
+        wait {
+            model.refresh()
+            return model.message == "已确认切换" && model.effectiveActiveProfileID == "performance"
+        }
+        precondition(model.selectedProfileID == "performance" && !model.effectiveAutoOverride)
+
         model.page = .sensors
         precondition(DashboardModel(preferences: preferences).page == .sensors)
 

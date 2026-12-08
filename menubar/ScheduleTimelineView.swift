@@ -8,9 +8,97 @@ enum ScheduleTimeline {
         return [start..<1440, 0..<end].filter { !$0.isEmpty }
     }
 
+    static func isOvernight(start: Int, end: Int) -> Bool {
+        start > end && end > 0
+    }
+
+    static func duration(start: Int, end: Int) -> Int {
+        if start == end { return 1440 }
+        if start < end { return end - start }
+        return (1440 - start) + end
+    }
+
     static func snapped(_ minute: Double) -> Int { Int(min(1440, max(0, (minute / 15).rounded() * 15))) }
 
+    static func moved(originStart: Int, originEnd: Int, deltaMinutes: Int) -> (start: Int, end: Int) {
+        let dur = duration(start: originStart, end: originEnd)
+        if dur >= 1440 { return (originStart, originEnd) }
+        let nextStart = ((originStart + deltaMinutes) % 1440 + 1440) % 1440
+        let rawEnd = nextStart + dur
+        let nextEnd = rawEnd == 1440 ? 1440 : (rawEnd % 1440)
+        return (nextStart, nextEnd)
+    }
+
+    static func resized(originStart: Int, originEnd: Int, draggingStart: Bool, targetMinute: Int) -> (start: Int, end: Int) {
+        let snappedValue = snapped(Double(targetMinute))
+        let normalizedEnd = (originEnd == 0 && originStart > 0) ? 1440 : originEnd
+        if draggingStart {
+            var nextStart = min(1425, max(0, snappedValue))
+            if nextStart == normalizedEnd {
+                nextStart = nextStart >= 15 ? nextStart - 15 : nextStart + 15
+            }
+            return (nextStart, normalizedEnd)
+        } else {
+            var nextEnd = snappedValue
+            if nextEnd == 0 && originStart > 0 {
+                nextEnd = 1440
+            }
+            if nextEnd == originStart {
+                nextEnd = originStart + 15 <= 1440 ? originStart + 15 : max(0, originStart - 15)
+            }
+            return (originStart, nextEnd)
+        }
+    }
+
     static func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60, minute % 60) }
+}
+
+private struct SegmentBarShape: InsettableShape {
+    let radius: CGFloat
+    let roundLeading: Bool
+    let roundTrailing: Bool
+    var insetAmount: CGFloat = 0
+
+    func inset(by amount: CGFloat) -> SegmentBarShape {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
+        guard r.width > 0, r.height > 0 else { return Path() }
+        let maxR = min(r.width / 2, r.height / 2)
+        let tl = roundLeading ? min(radius, maxR) : 0
+        let bl = roundLeading ? min(radius, maxR) : 0
+        let tr = roundTrailing ? min(radius, maxR) : 0
+        let br = roundTrailing ? min(radius, maxR) : 0
+
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + tl, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - tr, y: r.minY))
+        if tr > 0 {
+            p.addArc(center: CGPoint(x: r.maxX - tr, y: r.minY + tr), radius: tr,
+                     startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        }
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - br))
+        if br > 0 {
+            p.addArc(center: CGPoint(x: r.maxX - br, y: r.maxY - br), radius: br,
+                     startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        }
+        p.addLine(to: CGPoint(x: r.minX + bl, y: r.maxY))
+        if bl > 0 {
+            p.addArc(center: CGPoint(x: r.minX + bl, y: r.maxY - bl), radius: bl,
+                     startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+        }
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + tl))
+        if tl > 0 {
+            p.addArc(center: CGPoint(x: r.minX + tl, y: r.minY + tl), radius: tl,
+                     startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        }
+        p.closeSubpath()
+        return p
+    }
 }
 
 struct ScheduleTimelineView: View {
@@ -36,6 +124,7 @@ struct ScheduleTimelineView: View {
         var currentEnd: Int
     }
 
+    private static let timelineSpace = "schedule-timeline-space"
     private var entries: [ScheduleEntry] { document.policy.schedule }
     private var barHeight: CGFloat { compact ? 20 : 26 }
 
@@ -48,8 +137,8 @@ struct ScheduleTimelineView: View {
                         .font(DesignType.heading)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Text(tr("按顺序匹配 · 拖动时段条或边缘手柄可按 15 分钟微调",
-                            "First match wins · Drag bars or handles in 15-min steps"))
+                    Text(tr("支持跨天时段 · 拖动时段条或边缘手柄按 15 分钟微调",
+                            "Overnight supported · Drag bars or handles in 15-min steps"))
                         .font(DesignType.caption)
                         .foregroundStyle(InterfaceTint.mutedLabel(scheme))
                 }
@@ -194,25 +283,75 @@ struct ScheduleTimelineView: View {
                             let y = headerHeight + 5 + lane * CGFloat(index)
                             let isDraggingThis = activeDrag?.index == index
                             let highlighted = focused == index || active == index || isDraggingThis
+                            let normalizedEnd = (times.end == 0 && times.start > 0) ? 1440 : times.end
+                            let segments = ScheduleTimeline.segments(start: times.start, end: normalizedEnd)
+                            let overnight = ScheduleTimeline.isOvernight(start: times.start, end: normalizedEnd)
 
-                            ForEach(ScheduleTimeline.segments(start: times.start, end: times.end), id: \.lowerBound) { segment in
-                                segmentView(
-                                    index,
-                                    span: segment,
-                                    startMin: times.start,
-                                    endMin: times.end,
-                                    width: width,
-                                    highlighted: highlighted
-                                )
-                                .offset(x: xPosition(segment.lowerBound, width: width), y: y)
+                            // Stable full-lane host container per rule so moving or splitting across midnight
+                            // stays strictly within bounds and never tears down the active DragGesture.
+                            ZStack(alignment: .leading) {
+                                ForEach(Array(segments.enumerated()), id: \.offset) { segIdx, segment in
+                                    let roundLeading = !overnight || segIdx == 0
+                                    let roundTrailing = !overnight || segIdx == segments.count - 1
+                                    segmentVisual(
+                                        index,
+                                        span: segment,
+                                        width: width,
+                                        highlighted: highlighted,
+                                        roundLeading: roundLeading,
+                                        roundTrailing: roundTrailing,
+                                        showsWrapCue: overnight && segIdx == 0
+                                    )
+                                    .onTapGesture { focus(index) }
+                                    .onHover { hovering in
+                                        if activeDrag == nil { updateCursor(hovering ? .openHand : nil) }
+                                    }
+                                    .padding(.leading, xPosition(segment.lowerBound, width: width))
+                                }
                             }
+                            .frame(width: proxy.size.width, height: barHeight, alignment: .leading)
+                            .position(x: proxy.size.width / 2, y: y + barHeight / 2)
+                            .gesture(
+                                DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.timelineSpace))
+                                    .onChanged { event in
+                                        guard document.policy.schedule.indices.contains(index) else { return }
+                                        if activeDrag == nil {
+                                            let hitMin = (event.startLocation.x - 14) * 1440 / width
+                                            guard segments.contains(where: {
+                                                hitMin >= Double($0.lowerBound) - 10 && hitMin <= Double($0.upperBound) + 10
+                                            }) else { return }
+                                            activeDrag = ActiveDrag(
+                                                index: index, kind: .move,
+                                                originStart: times.start, originEnd: normalizedEnd,
+                                                currentStart: times.start, currentEnd: normalizedEnd
+                                            )
+                                            focused = index
+                                            updateCursor(.closedHand)
+                                        }
+                                        guard var drag = activeDrag else { return }
+                                        let rawDelta = Int((event.translation.width * 1440 / width / 15).rounded()) * 15
+                                        let moved = ScheduleTimeline.moved(
+                                            originStart: drag.originStart,
+                                            originEnd: drag.originEnd,
+                                            deltaMinutes: rawDelta
+                                        )
+                                        if drag.currentStart != moved.start || drag.currentEnd != moved.end {
+                                            drag.currentStart = moved.start
+                                            drag.currentEnd = moved.end
+                                            activeDrag = drag
+                                        }
+                                    }
+                                    .onEnded { _ in
+                                        commitDrag()
+                                    }
+                            )
 
                             let left = xPosition(times.start, width: width)
-                            let right = xPosition(times.end, width: width)
-                            handle(index, start: true, startMin: times.start, endMin: times.end, width: width)
+                            let right = xPosition(normalizedEnd, width: width)
+                            handle(index, start: true, startMin: times.start, endMin: normalizedEnd, width: width)
                                 .position(x: left, y: y + barHeight / 2)
-                            handle(index, start: false, startMin: times.start, endMin: times.end, width: width)
-                                .position(x: times.start == times.end ? min(width + 14, right + 8) : right, y: y + barHeight / 2)
+                            handle(index, start: false, startMin: times.start, endMin: normalizedEnd, width: width)
+                                .position(x: times.start == normalizedEnd ? min(width + 14, right + 8) : right, y: y + barHeight / 2)
                         }
                     }
 
@@ -240,9 +379,16 @@ struct ScheduleTimelineView: View {
                         let anchorMin = drag.kind == .end ? drag.currentEnd : drag.currentStart
                         let ax = xPosition(anchorMin, width: width)
                         let ay = max(14, headerHeight + 4 + lane * CGFloat(drag.index) - 14)
-                        let pillText = drag.kind == .move
-                            ? "\(ScheduleTimeline.clock(drag.currentStart)) – \(ScheduleTimeline.clock(drag.currentEnd))"
-                            : ScheduleTimeline.clock(anchorMin)
+                        let isOvernight = ScheduleTimeline.isOvernight(start: drag.currentStart, end: drag.currentEnd)
+                        let endLabel = isOvernight
+                            ? "\(tr("次日 ", "+1d "))\(ScheduleTimeline.clock(drag.currentEnd))"
+                            : ScheduleTimeline.clock(drag.currentEnd)
+                        let pillText: String = {
+                            if drag.kind == .move || isOvernight {
+                                return "\(ScheduleTimeline.clock(drag.currentStart)) – \(endLabel)"
+                            }
+                            return ScheduleTimeline.clock(anchorMin)
+                        }()
                         Text(pillText)
                             .font(.system(size: 11, weight: .bold))
                             .monospacedDigit()
@@ -250,10 +396,11 @@ struct ScheduleTimelineView: View {
                             .background(InterfaceTint.cardSurface(scheme).opacity(0.96), in: Capsule())
                             .overlay { Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.75) }
                             .shadow(color: Color.black.opacity(0.16), radius: 8, y: 3)
-                            .position(x: min(width - 34, max(44, ax)), y: ay)
+                            .position(x: min(width - 54, max(64, ax)), y: ay)
                             .allowsHitTesting(false)
                     }
                 }
+                .coordinateSpace(name: Self.timelineSpace)
             }
             .frame(height: headerHeight + lanesHeight + 10)
         }
@@ -277,18 +424,19 @@ struct ScheduleTimelineView: View {
 
     private func xPosition(_ minute: Int, width: CGFloat) -> CGFloat { 14 + width * CGFloat(minute) / 1440 }
 
-    private func segmentView(
+    private func segmentVisual(
         _ index: Int,
         span: Range<Int>,
-        startMin: Int,
-        endMin: Int,
         width: CGFloat,
-        highlighted: Bool
+        highlighted: Bool,
+        roundLeading: Bool,
+        roundTrailing: Bool,
+        showsWrapCue: Bool
     ) -> some View {
         let mode = Mode(entries[index])
         let color = mode.accent(scheme)
         let spanWidth = max(12, CGFloat(span.count) * width / 1440)
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let shape = SegmentBarShape(radius: 9, roundLeading: roundLeading, roundTrailing: roundTrailing)
 
         return ZStack {
             shape
@@ -300,49 +448,27 @@ struct ScheduleTimelineView: View {
                 )
             if spanWidth >= 56 {
                 let label = mode == .fixed && spanWidth < 92 ? compactRPM(entries[index].rpm) : shortLabel(index)
-                Text(label)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(color)
-                    .lineLimit(1)
-                    .padding(.horizontal, 10)
+                HStack(spacing: 3) {
+                    Text(label)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(color)
+                        .lineLimit(1)
+                    if showsWrapCue && spanWidth >= 78 {
+                        Image(systemName: "arrow.turn.down.right")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(color.opacity(0.8))
+                    }
+                }
+                .padding(.horizontal, 10)
             }
         }
         .frame(width: spanWidth, height: barHeight)
         .shadow(color: highlighted ? color.opacity(0.20) : .clear, radius: 6, y: 2)
         .contentShape(shape)
-        .onTapGesture { focus(index) }
-        .onHover { hovering in
-            if activeDrag == nil { updateCursor(hovering ? .openHand : nil) }
-        }
-        .gesture(
-            DragGesture(minimumDistance: 4)
-                .onChanged { event in
-                    guard document.policy.schedule.indices.contains(index) else { return }
-                    if activeDrag == nil {
-                        activeDrag = ActiveDrag(
-                            index: index, kind: .move,
-                            originStart: startMin, originEnd: endMin,
-                            currentStart: startMin, currentEnd: endMin
-                        )
-                        focused = index
-                        updateCursor(.closedHand)
-                    }
-                    guard var drag = activeDrag else { return }
-                    let rawDelta = Int((event.translation.width * 1440 / width / 15).rounded()) * 15
-                    let nextStart = ((drag.originStart + rawDelta) % 1440 + 1440) % 1440
-                    let nextEnd = ((drag.originEnd + rawDelta) % 1440 + 1440) % 1440
-                    drag.currentStart = nextStart
-                    drag.currentEnd = nextEnd == 0 && drag.originEnd == 1440 ? 1440 : nextEnd
-                    activeDrag = drag
-                }
-                .onEnded { _ in
-                    commitDrag()
-                }
-        )
         .accessibilityLabel(tr("时段 \(index + 1)，\(entries[index].start) 到 \(entries[index].end)，\(shortLabel(index))",
                                "Rule \(index + 1), \(entries[index].start) to \(entries[index].end), \(shortLabel(index))"))
-        .help(tr("\(entries[index].start)–\(entries[index].end) · \(shortLabel(index))（可拖动整体平移或拖拽边缘手柄）",
-                 "\(entries[index].start)–\(entries[index].end) · \(shortLabel(index)) (Drag bar or edges to adjust)"))
+        .help(tr("\(entries[index].start)–\(entries[index].end) · \(shortLabel(index))（可拖动整体平移或拖拽边缘手柄，支持跨天）",
+                 "\(entries[index].start)–\(entries[index].end) · \(shortLabel(index)) (Drag bar or edges; supports overnight)"))
     }
 
     private func handle(_ index: Int, start: Bool, startMin: Int, endMin: Int, width: CGFloat) -> some View {
@@ -356,7 +482,7 @@ struct ScheduleTimelineView: View {
                 if activeDrag == nil { updateCursor(hovering ? .resizeLeftRight : nil) }
             }
             .gesture(
-                DragGesture(minimumDistance: 1)
+                DragGesture(minimumDistance: 1, coordinateSpace: .named(Self.timelineSpace))
                     .onChanged { event in
                         guard document.policy.schedule.indices.contains(index) else { return }
                         if activeDrag == nil {
@@ -372,10 +498,18 @@ struct ScheduleTimelineView: View {
                             updateCursor(.resizeLeftRight)
                         }
                         guard var drag = activeDrag else { return }
-                        let base = start ? drag.originStart : drag.originEnd
-                        let snapped = ScheduleTimeline.snapped(Double(base) + event.translation.width * 1440 / width)
-                        if start { drag.currentStart = snapped } else { drag.currentEnd = snapped }
-                        activeDrag = drag
+                        let targetMinute = Int(((event.location.x - 14) * 1440 / width).rounded())
+                        let resized = ScheduleTimeline.resized(
+                            originStart: drag.originStart,
+                            originEnd: drag.originEnd,
+                            draggingStart: start,
+                            targetMinute: targetMinute
+                        )
+                        if drag.currentStart != resized.start || drag.currentEnd != resized.end {
+                            drag.currentStart = resized.start
+                            drag.currentEnd = resized.end
+                            activeDrag = drag
+                        }
                     }
                     .onEnded { _ in
                         commitDrag()
@@ -449,6 +583,15 @@ struct ScheduleTimelineView: View {
             timeField(tr("开始", "Start"), binding.start)
             Text("–").foregroundStyle(InterfaceTint.mutedLabel(scheme))
             timeField(tr("结束", "End"), binding.end)
+            if let s = parseClock(original.start), let e = parseClock(original.end),
+               ScheduleTimeline.isOvernight(start: s, end: e) {
+                Text(tr("跨天", "+1d"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(InterfaceTint.accent(scheme))
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(InterfaceTint.accent(scheme).opacity(scheme == .dark ? 0.16 : 0.10), in: Capsule())
+                    .help(tr("跨越午夜至次日 \(original.end)", "Spans midnight to next day \(original.end)"))
+            }
 
             HStack(spacing: 5) {
                 Circle().fill(color).frame(width: 6, height: 6)

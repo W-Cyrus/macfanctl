@@ -534,8 +534,10 @@ final class Engine {
         refreshFanRangeIfNeeded(overrideTime: overrideTime)
 
         let (cpu, cpuSamples) = smc.temperature(keys: cpuKeys, mode: config.sensorMode)
-        let (gpuRaw, gpuSamples) = smc.temperature(keys: gpuKeys, mode: config.sensorMode)
-        let gpu = gpuKeys.isEmpty ? nil : gpuRaw
+        let (_, rawGpuSamples) = smc.temperature(keys: gpuKeys, mode: config.sensorMode)
+        let (gpuFiltered, gpuSamples) = SMCDevice.filterPowerGatedGPU(
+            samples: rawGpuSamples, cpu: cpu, mode: config.sensorMode)
+        let gpu = gpuKeys.isEmpty ? nil : gpuFiltered
         cpuReadings = cpuSamples.map { SensorReading(key: $0.0, value: $0.1) }
         gpuReadings = gpuSamples.map { SensorReading(key: $0.0, value: $0.1) }
 

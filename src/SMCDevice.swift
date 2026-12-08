@@ -136,6 +136,28 @@ final class SMCDevice: FanHardware {
         value.isFinite && value >= 5.0 && value <= 120.0
     }
 
+    /// On Apple Silicon unified SoCs, idle power-gated GPU thermal diodes can
+    /// report implausibly low temperatures (< 15°C) while the CPU die on the
+    /// same silicon is warm (>= 25°C). Filter those dropouts before aggregating.
+    static func filterPowerGatedGPU(
+        samples: [(String, Double)],
+        cpu: Double?,
+        mode: String
+    ) -> (value: Double?, samples: [(String, Double)]) {
+        let filtered: [(String, Double)]
+        if let cpu, cpu >= 25.0 {
+            filtered = samples.filter { _, v in
+                v.isFinite && v >= 15.0 && !(v < 20.0 && cpu - v >= 15.0)
+            }
+        } else {
+            filtered = samples
+        }
+        guard !filtered.isEmpty else { return (nil, []) }
+        let values = filtered.map(\.1)
+        let aggregate = mode == "avg" ? values.reduce(0, +) / Double(values.count) : values.max()!
+        return (aggregate, filtered)
+    }
+
     /// Returns the aggregate temperature and every valid per-key sample.
     func temperature(keys: [String], mode: String) -> (value: Double?, samples: [(String, Double)]) {
         var values: [Double] = []
