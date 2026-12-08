@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-VERSION="0.7.0"
+VERSION="0.8.0"
 STAGING="$(mktemp -d "$ROOT/build/dmg.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
 APP="$STAGING/MacFanCtl.app"
@@ -42,7 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleGetInfoString</key><string>macfanctl $VERSION, © 2026 W-Cyrus</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>CFBundleVersion</key><string>8</string>
+    <key>CFBundleVersion</key><string>9</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
@@ -69,7 +69,7 @@ mkdir -p "$STAGING/image"
 cp -R "$APP" "$STAGING/image/"
 ln -s /Applications "$STAGING/image/Applications"
 cat > "$STAGING/image/安装说明.txt" <<'TXT'
-macfanctl 0.7.0（仅支持 Apple Silicon，macOS 13 及以上）
+macfanctl 0.8.0（仅支持 Apple Silicon，macOS 13 及以上）
 作者：W-Cyrus
 
 1. 把 MacFanCtl 拖到 Applications 文件夹。

@@ -17,8 +17,10 @@ func directSnapshot(configPath: String?) -> StatusSnapshot {
     let cpuKeys = smc.discoverSensors(prefixes: cfg.cpuPrefixes)
     let gpuKeys = smc.discoverSensors(prefixes: cfg.gpuPrefixes)
     let (cpu, cpuSamples) = smc.temperature(keys: cpuKeys, mode: cfg.sensorMode)
-    let (gpuRaw, gpuSamples) = smc.temperature(keys: gpuKeys, mode: cfg.sensorMode)
-    let gpu = gpuKeys.isEmpty ? nil : gpuRaw
+    let (_, rawGpuSamples) = smc.temperature(keys: gpuKeys, mode: cfg.sensorMode)
+    let (gpuFiltered, gpuSamples) = SMCDevice.filterPowerGatedGPU(
+        samples: rawGpuSamples, cpu: cpu, mode: cfg.sensorMode)
+    let gpu = gpuKeys.isEmpty ? nil : gpuFiltered
     let overall = [cpu, gpu].compactMap { $0 }.max()
 
     var mode = "auto"
@@ -633,6 +635,6 @@ func commandProbe() {
 }
 
 func commandVersion() {
-    print("macfanctl 0.7.0")
+    print("macfanctl 0.8.0")
     print("Author: W-Cyrus")
 }

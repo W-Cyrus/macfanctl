@@ -1,24 +1,41 @@
-# MacFanCtl
+# MacFanCtl — Free Open-Source Apple Silicon Fan Control for macOS
 
 <p align="center">
-  <strong>Native Apple Silicon fan control daemon, SwiftUI dashboard, menu bar popover, CLI &amp; MCP server for macOS</strong><br/>
-  <sub>原生 Apple Silicon 阶梯 / 线性温控守护进程、SwiftUI 控制台、菜单栏快捷面板、JSON CLI 与本地 MCP 服务</sub>
+  <strong>简体中文</strong> | <a href="README_EN.md">English</a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.7.0-blue.svg" alt="Version 0.7.0" />
-  <img src="https://img.shields.io/badge/platform-Apple%20Silicon-black.svg" alt="Apple Silicon Only" />
-  <img src="https://img.shields.io/badge/macOS-13%2B-007AFF.svg" alt="macOS 13+" />
-  <img src="https://img.shields.io/badge/Swift-5%20%2F%206.1-F05138.svg" alt="Swift" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" /></a>
+  <strong>Native Apple Silicon (M1 / M2 / M3 / M4 / M5) fan control daemon, SwiftUI dashboard, menu bar app, CLI &amp; MCP server for macOS</strong><br/>
+  <sub>免费开源的 Apple Silicon（M1 / M2 / M3 / M4 / M5）Mac 风扇控制与温控守护进程 · 原生 SwiftUI 控制台、菜单栏面板、JSON CLI 与本地 MCP 服务</sub>
 </p>
 
-**Author / 作者：** [W-Cyrus](https://github.com/W-Cyrus)
+<p align="center">
+  <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.0-blue.svg" alt="MacFanCtl Version 0.8.0" /></a>
+  <img src="https://img.shields.io/badge/platform-Apple%20Silicon%20(M1%E2%80%93M5)-black.svg" alt="Apple Silicon M1 M2 M3 M4 M5 Only" />
+  <img src="https://img.shields.io/badge/macOS-13%2B-007AFF.svg" alt="macOS 13 Ventura, 14 Sonoma, 15 Sequoia and newer" />
+  <img src="https://img.shields.io/badge/Swift-5%20%2F%206.1-F05138.svg" alt="Built with Swift and SwiftUI" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT Open Source License" /></a>
+</p>
 
-**MacFanCtl** 直接通过 IOKit 读写 `AppleSMC`，在 Apple Silicon Mac 上实现高可靠性风扇闭环控制、实时温度/功耗/负载遥测与 AI Agent 协同控制，完全独立运行，不依赖或修改商业风扇工具。
+**Author / 作者：** [W-Cyrus](https://github.com/W-Cyrus) · **[下载最新版 DMG / Download Latest Release](https://github.com/W-Cyrus/macfanctl/releases/latest)**
 
-> **硬件与系统要求：仅支持 Apple Silicon（M1 / M2 / M3 / M4 / M5 及后续），macOS 13 及以上。**  
+**MacFanCtl** 是一款免费开源的 macOS Apple Silicon 风扇控制与散热管理工具（Macs Fan Control / TG Pro 的开源原生替代方案）。它直接通过 IOKit 读写 `AppleSMC`，在 M1 / M2 / M3 / M4 / M5 系列 MacBook Pro、Mac Studio、Mac mini 与 iMac 上实现高可靠性闭环风扇控温、按需开启的硬件遥测，以及面向自动化脚本与 AI Agent 的 CLI / MCP 控制接口。
+
+> **硬件与系统要求 / Requirements：仅支持 Apple Silicon（M1 / M2 / M3 / M4 / M5 及后续芯片），macOS 13 Ventura 及以上。**  
 > Intel Mac 的 SMC 键编码与风扇布局不同，本工具未做适配，请勿在 Intel Mac 上安装。
+
+---
+
+## 为什么选择 MacFanCtl / Highlights
+
+| 特性维度 | MacFanCtl (MIT 开源免费) | 传统商业风扇工具 |
+| :--- | :--- | :--- |
+| **Apple Silicon 原生支持** | 直接通过 IOKit 读写 `AppleSMC`，原生 `arm64` 编译 | 多为跨代架构兼容 |
+| **控温算法** | 五套精调策略 + 阶梯/线性双算法 + 滞回防抖 + 降档保持 + 双向限速 | 常见简单线性插值，边界易拉锯 |
+| **安全兜底** | 硬件 `F*Mn..F*Mx` 限幅 + 独立 Watchdog 看门狗 + 休眠自动归还 + 95°C 紧急满转 | 依赖主进程常驻 |
+| **原生界面与主题** | SwiftUI 控制台 + 菜单栏 Popover，支持 **浅色 / 深色 / 跟随系统** 与中英热切换 | 部分为 Qt/旧框架界面 |
+| **可选项系统监控** | CPU / GPU / 内存（对齐 macOS 活动监视器）/ 功耗 / 磁盘 / 网络均支持按需开关，关闭即停采 | 常强制捆绑常驻监控 |
+| **自动化与 AI 接入** | 内置结构化 JSON CLI 与 **10 工具 MCP Server**（Claude / Cursor / Antigravity） | 无原生 CLI / MCP |
 
 ---
 
@@ -28,25 +45,25 @@
 
 | 浅色模式 Light | 深色模式 Dark |
 | :---: | :---: |
-| <img src="docs/screenshots/popover-light.png" width="336" alt="Menu Bar Popover Light" /> | <img src="docs/screenshots/popover-dark.png" width="336" alt="Menu Bar Popover Dark" /> |
+| <img src="docs/screenshots/popover-light.png" width="336" alt="MacFanCtl macOS Apple Silicon Fan Control Menu Bar Popover Light Mode" /> | <img src="docs/screenshots/popover-dark.png" width="336" alt="MacFanCtl macOS Apple Silicon Fan Control Menu Bar Popover Dark Mode" /> |
 
 ### 原生控制窗口（浅色 / 深色）
 
 | 实时监控 Overview (Light) | 实时监控 Overview (Dark) |
 | :---: | :---: |
-| <img src="docs/screenshots/overview-light.png" width="460" alt="Dashboard Overview Light" /> | <img src="docs/screenshots/overview-dark.png" width="460" alt="Dashboard Overview Dark" /> |
+| <img src="docs/screenshots/overview-light.png" width="460" alt="MacFanCtl SwiftUI Fan Control Dashboard Overview Light Theme" /> | <img src="docs/screenshots/overview-dark.png" width="460" alt="MacFanCtl SwiftUI Fan Control Dashboard Overview Dark Theme" /> |
 
-| 策略曲线编辑 Profiles | 24 小时昼夜定时 Schedule |
+| 策略曲线编辑 Profiles | 24 小时昼夜与跨天定时 Schedule |
 | :---: | :---: |
-| <img src="docs/screenshots/profiles.png" width="460" alt="Profiles Editor" /> | <img src="docs/screenshots/schedule.png" width="460" alt="24-Hour Schedule" /> |
+| <img src="docs/screenshots/profiles.png" width="460" alt="MacFanCtl Custom Fan Curve Editor for Apple Silicon Mac" /> | <img src="docs/screenshots/schedule.png" width="460" alt="MacFanCtl 24-Hour Overnight Fan Schedule Timeline" /> |
 
-| 全传感器热力图 Sensors Heatmap | 外观、菜单栏与双语设置 Settings |
+| 全传感器热力图 Sensors Heatmap | 外观主题、菜单栏与双语设置 Settings |
 | :---: | :---: |
-| <img src="docs/screenshots/sensors.png" width="460" alt="Sensor Heatmap" /> | <img src="docs/screenshots/settings.png" width="460" alt="Appearance Settings" /> |
+| <img src="docs/screenshots/sensors.png" width="460" alt="MacFanCtl Apple Silicon CPU GPU Thermal Sensor Heatmap" /> | <img src="docs/screenshots/settings.png" width="460" alt="MacFanCtl Appearance Theme Light Dark System and Menu Bar Settings" /> |
 
 ---
 
-## 核心特性
+## 核心特性 / Core Features
 
 ### 1. 五套专业调优策略 + 双控制算法
 内置五套针对 Apple Silicon 热特征精调的温控策略，均支持在「策略」页可视化拖拽控制点（`0.5°C / 50 RPM` 步进）与高级防抖参数自定义：
@@ -68,26 +85,34 @@
 - **硬件限幅**：所有写入 RPM 在进 `SMC` 前严格钳制在当前风扇真实读取到的 `F%dMn .. F%dMx` 硬件区间内，永不越界。
 - **独立 Watchdog 看门狗**：`com.local.macfanctl.watchdog` 每 5 秒巡检主守护进程心跳；若心跳超时 30 秒，立即自动将风扇归还系统控制。
 - **休眠 / 唤醒保护**：通过 IOKit `IORegisterForSystemPower` 监听系统休眠事件——进入休眠前主动把风扇归还 macOS，唤醒后重置滞回与滤波状态，避免跨休眠时段状态错乱。
-- **异常自愈与防冲突**：温度传感器连续 3 次读取失败、连续写 SMC 失败或收到 `SIGTERM/SIGINT` 时立即退回系统自动；检测到外部改写 `F*Tg` 漂移时日志告警并重新校准；启动前检查是否与 `Macs Fan Control` 同时运行。
+- **异常自愈与防冲突**：温度传感器连续 3 次读取失败、连续写 SMC 失败或收到 `SIGTERM/SIGINT` 时立即退回系统自动；自动过滤 GPU 深度休眠断电时的异常低温探头读数；检测到外部改写 `F*Tg` 漂移时日志告警并重新校准；启动前检查是否与 `Macs Fan Control` 同时运行。
 - **紧急满转保护**：无论当前处于何种模式或定时规则，只要任意 CPU (`TPD*/TRD*`) 或 GPU (`Tg*`) 传感器达到 `emergency_temp_c`（默认 `95°C`），立即全速散热。
 
-### 3. 原生 SwiftUI 控制台与菜单栏 Popover
-- **Apple Watch 复杂度圆环遥测**：Popover 集成 `CPU`、`GPU`（通过 IOKit `IOAccelerator` 实时采集）、`功耗` 3 个动态复杂度圆环、内存占用进度条与固定槽位防抖动的 `R / W` 磁盘及网络速率读数。
+### 3. 原生 SwiftUI 控制台、可选项遥测与菜单栏 Popover
+- **可选项系统监控（零闲置开销）**：`CPU 负载`、`GPU 负载`（IOAccelerator）、`内存占用`、`实时功耗`、`磁盘读写`、`网络速率` 均可在「设置 → 监控模块」或控制台右上角快捷菜单按需开启/隐藏，支持分别控制**菜单栏面板**与**控制台状态页**显示；关闭或隐藏时自动停止后台采样。
+- **对齐 macOS 活动监视器的内存统计**：内存占用严格采用与系统「活动监视器」一致的计算口径（`App 内存 (internal − purgeable) + 联动内存 (wired) + 被压缩内存 (compressed)`），悬停可查看完整明细。
+- **外观风格与双语热切换**：在「设置 → 外观与菜单栏」支持 **浅色 / 深色 / 跟随系统** 三种显示风格与 **跟随系统 / 简体中文 / English** 双语秒级无重启切换。
 - **三款动态涡轮图标 & 菜单栏定制**：
   - 主面板与 Popover 支持 **精工涡轮 / 霜白液态玻璃 / 哑光银翼四叶** 三种风扇视觉样式。
-  - 菜单栏支持 **仅图标 / 图标 + 单值 / 紧凑双行 / 仅文字** 四种排布，六款模板图标（**精工六叶 / 四叶轻风 / 护环涡轮 / 三叶旋翼 / 动态温控环 / 极简温度计**），支持按实时转速动态旋转，并随浅色/深色菜单栏自动适应。
-  - **告警自动升格**：仅图标模式下，触发紧急满转或后台离线会自动升格显示文字告警，确保关键告警不被隐藏。
-- **极速接管与 24 小时昼夜时间轴**：Popover 一键切换「跟随定时 / 系统自动 / 指定策略」，并提供「极速散热 5m / 专注静音 1h / 手动定速」快捷入口；主窗口「定时」页支持可视化拖拽调节全天规则；「传感器」页展示全探头热力矩阵与热点追踪。
-- **实时中英文切换**：在「设置 → 外观与菜单栏」支持 **跟随系统 / 简体中文 / English** 秒级无重启热切换，内置策略与状态文案全面双语适配。
-- **外接多显示器锚定优化**：针对 macOS 多屏幕空间切换优化了菜单栏 Popover 的异步定位与自动重锚逻辑。
+  - 菜单栏支持 **仅图标 / 图标 + 单值 / 紧凑双行 / 仅文字** 四种排布与六款模板图标，默认保持静止图标（可在设置中按需开启随转速动态旋转），并随浅色/深色菜单栏自动适应。
+  - **告警自动升格**：仅图标模式下，触发紧急满转或后台离线会自动升格显示文字告警。
+- **跨天 24 小时定时 & 双向实时同步**：Popover 与控制台状态页/策略页双向即时同步当前生效策略（即使处于低温自动交还期也清晰标示）；「定时」页支持平滑拖拽与**跨天时段**（如 `22:00 – 次日 08:00`）。
 
 ### 4. 结构化 JSON CLI 与 MCP Server（10 个工具）
 通过 `/var/run/macfanctl.sock` 本地管理员 Unix socket 提供完整闭环控制，供脚本与 Claude Desktop / Cursor / Antigravity 等 AI Agent 直接调用。
 
 ---
 
-## 构建 / Build
+## 安装与使用 / Installation
 
+### 方式一：下载 DMG 安装包（推荐）
+1. 前往 **[GitHub Releases](https://github.com/W-Cyrus/macfanctl/releases/latest)** 下载 `macfanctl-0.8.0.dmg`（或本地执行 `make dmg` 构建）。
+2. 双击打开 DMG，将 **MacFanCtl.app** 拖入 `Applications`（应用程序）文件夹。
+3. 从「应用程序」启动 `MacFanCtl`，首次运行会弹窗引导安装 `root` 后台守护进程与 Watchdog，点击「安装」并输入管理员密码即可生效。
+
+> 安装包采用 ad-hoc 本地签名（未经过 Apple 公证）。若初次打开出现 Gatekeeper 拦截，可在访达右键点击应用选择「打开」，或在 **系统设置 → 隐私与安全性** 中点击「仍要打开」。
+
+### 方式二：源码编译安装
 依赖 **Apple Silicon Mac**、**macOS 13+**、**Xcode Command Line Tools** 与 **Swift 6.1+**（编译 MCP 工具必需）：
 
 ```bash
@@ -95,27 +120,12 @@ make            # 编译 build/macfanctl 与 build/MacFanCtlMenuBar
 make test       # 运行 5 套确定性单元测试（无需 root 或真实 SMC）
 make preview    # 生成菜单栏全模式预览图 build/status-preview.png
 make mcp        # 编译本地 stdio MCP 服务 build/macfanctl-mcp
-make dmg        # 一键打包 dist/macfanctl-0.7.0.dmg（自动预检架构、minOS 与签名）
-```
+make dmg        # 一键打包 dist/macfanctl-0.8.0.dmg（自动预检架构、minOS 与签名）
 
----
-
-## 安装与使用 / Installation
-
-### 方式一：DMG 安装包（推荐）
-1. 通过 `make dmg` 打包或从 Release 获取 `macfanctl-0.7.0.dmg`。
-2. 双击打开 DMG，将 **MacFanCtl.app** 拖入 `Applications`（应用程序）文件夹。
-3. 从「应用程序」启动 `MacFanCtl`，首次运行会弹窗引导安装 `root` 后台守护进程与 Watchdog，点击「安装」并输入管理员密码即可生效。
-
-> 安装包采用 ad-hoc 本地签名（未经过 Apple 公证）。若初次打开出现 Gatekeeper 拦截，可在访达右键点击应用选择「打开」，或在 **系统设置 → 隐私与安全性** 中点击「仍要打开」。
-
-### 方式二：源码安装后台服务
-```bash
-make
 sudo ./build/macfanctl install --config ./config.example.json
 ```
 
-### 卸载与升级
+### 升级与卸载
 - **升级**：替换 `/Applications/MacFanCtl.app` 后，右键菜单栏图标选择 **「重启 / 修复后台服务…」** 即可原子更新 `/usr/local/bin/macfanctl` 与 LaunchDaemons，现有配置默认保留。
 - **卸载**：
   ```bash
@@ -171,44 +181,42 @@ macfanctl control restore-auto --json
 
 ---
 
-## 配置文件说明
+## 配置文件与安全模型
 
-系统安装后配置文件位于 `/Library/Application Support/macfanctl/config.json`（`root:wheel 0644`），完整示例见 [`config.example.json`](config.example.json)。
-
-- 推荐通过原生窗口或 CLI/MCP 修改策略、定时与参数（会经过严格校验、原子写盘并通过 `NSCondition` 毫秒级热加载，不重启控制循环）。
-- 仅 `sensors`、`gpu_sensors`、`fan_indices` 等硬件发现字段在守护进程启动时固定；若修改了硬件发现字段，热加载会提示需要重启服务（`sudo launchctl kickstart -k system/com.local.macfanctl`）。
-- 若需单独微调某个策略的算法或防抖参数，可在该策略下配置 `control` 对象（如 `{"strategy": "linear", "linear_smoothing_seconds": 8}`），省略项自动继承全局默认值。
+- **配置文件位置**：`/Library/Application Support/macfanctl/config.json`（`root:wheel 0644`），完整示例见 [`config.example.json`](config.example.json)。通过原生窗口或 CLI/MCP 修改会经过校验、原子写盘并通过 `NSCondition` 毫秒级热加载。
+- **最小写权限面**：后台守护进程仅读写风扇模式键（`F%dMd` / `F%dmd`）与目标转速键（`F%dTg`），所有目标转速钳制在硬件 `F*Mn..F*Mx` 安全范围内。
+- **文件与 IPC 防护**：`/usr/local/bin/macfanctl`、LaunchDaemons plist 与 `config.json` 锁定为 `root:wheel`；控制 socket `/var/run/macfanctl.sock` 为 `root:admin 0660`，单帧上限 `256 KiB` 并过滤非法 Unicode / Bidi 字符；`log_path` 仅允许 `/var/log` 或 `/Library/Logs` 下 `root` 所有的 `macfanctl*.log` 普通文件。
 
 ---
 
-## 安全模型
+## 常见问题 / FAQ
 
-1. **最小写权限面**：后台守护进程仅读写风扇模式键（`F%dMd` / `F%dmd`）与目标转速键（`F%dTg`），不修改与风扇无关的 SMC 状态；所有目标值钳制在硬件读回的安全范围内。
-2. **文件与 IPC 防护**：`/usr/local/bin/macfanctl`、LaunchDaemons plist 与 `config.json` 均锁定为 `root:wheel`；控制 socket `/var/run/macfanctl.sock` 为 `root:admin 0660`，仅限本地管理员组成员访问，单帧限制 `256 KiB` 并严格过滤非法 Unicode / Bidi 伪造字符。
-3. **日志路径白名单**：`log_path` 仅允许 `/var/log`（或 `/private/var/log`）与 `/Library/Logs` 下以 `macfanctl` 开头、`.log` 结尾的普通文件，校验每一级父目录归属 `root` 且非符号/硬链接，防止提权追加任意文件。
+### 支持哪些 Apple Silicon Mac 机型？
+支持所有配备风扇的 Apple Silicon Mac（包括 M1 / M1 Pro / M1 Max / M1 Ultra、M2 / M2 Pro / M2 Max / M2 Ultra、M3 / M3 Pro / M3 Max、M4 / M4 Pro / M4 Max、M5 系列 MacBook Pro、Mac Studio、Mac mini 与 iMac），要求 macOS 13 Ventura 及以上系统。无风扇的 MacBook Air 无法控制风扇。
+
+### 退出菜单栏应用或系统休眠后风扇会卡在高速吗？
+不会。后台守护进程独立运行，并在监听到系统休眠事件时主动将风扇归还 macOS 系统自动控制；同时独立 Watchdog 看门狗每 5 秒检测主进程心跳，异常退出或超时 30 秒也会自动恢复系统控扇。
+
+### 只想做纯风扇控制，可以关闭 CPU / GPU / 内存等系统监控吗？
+可以。在 **设置 → 监控模块** 或控制台状态页右上角的快捷按钮中，可分别开关菜单栏面板与控制台的遥测显示，或单独隐藏 CPU、GPU、内存、功耗、磁盘、网络等任意项目；全部关闭后采样定时器自动暂停。
+
+### 支持夜间跨天定时（例如 22:00 到次日 08:00 静音）吗？
+支持。在「定时」页直接拖动时间条或边缘手柄跨越午夜，或在规则列表输入如 `22:00` – `08:00` 即可自动识别为「跨天」规则并生效。
 
 ---
 
-## 目录结构
+## 目录结构 / Project Structure
 
 ```
-src/            C AppleSMC IOKit 桥接 + Swift 守护进程、控温引擎、IPC 与 CLI
-menubar/        AppKit 状态栏驻留与 SwiftUI 原生仪表盘 / 快捷 Popover / 设置窗口
-shared/         共用策略模型与 Unix socket 客户端（DaemonClient）
-mcp/            本地 stdio MCP 服务端（基于 Swift MCP SDK）
-tests/          5 套独立 Swift 测试可执行文件（Control / Config / Interface / MenuBar / Dashboard）
-scripts/        DMG 构建脚本与程序化 App Icon 生成器
-probe/          底层 AppleSMC 键值探测与硬件诊断 C 源码参考
+src/                 C AppleSMC IOKit 桥接 + Swift 守护进程、控温引擎、IPC 与 CLI
+menubar/             AppKit 状态栏驻留与 SwiftUI 原生仪表盘 / 快捷 Popover / 设置窗口
+shared/              共用策略模型与 Unix socket 客户端（DaemonClient）
+mcp/                 本地 stdio MCP 服务端（基于 Swift MCP SDK）
+tests/               5 套独立 Swift 测试可执行文件（Control / Config / Interface / MenuBar / Dashboard）
+scripts/             DMG 构建脚本与程序化 App Icon 生成器
+probe/               底层 AppleSMC 键值探测与硬件诊断 C 源码参考
 config.example.json  完整的默认 5 策略配置文件示例
 ```
-
----
-
-## 已知限制
-
-- 仅面向 Apple Silicon 架构与 SMC 键命名规范，未做 Intel Mac 兼容或 Universal Binary。
-- 不同型号 Apple Silicon Mac 的传感器键前缀可能不同（默认 `TPD` / `TRD` / `Tg`）；安装前会自动预检，若新机型不匹配可通过 `macfanctl probe` 探测后调整 `sensors`。
-- 如菜单栏图标过多导致被 macOS 隐藏至左侧收起区，可按住 `Command` 键将 MacFanCtl 图标拖回可见区；推荐开启「控制中心 → 菜单栏」合理精简常驻项。
 
 ---
 
