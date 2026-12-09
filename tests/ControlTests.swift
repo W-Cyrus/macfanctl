@@ -35,7 +35,9 @@ private final class TestFanHardware: FanHardware {
     }
 
     func fans(_ indices: [Int]?) -> [SMCDevice.Fan] { fanRanges }
-    func discoverSensors(prefixes: [String]) -> [String] { prefixes }
+    func discoverSensors(prefixes: [String]) -> [String] {
+        prefixes.filter { $0 == "Tp" || $0 == "Te" || $0 == "Tg" }
+    }
 
     func temperature(keys: [String], mode: String) -> (value: Double?, samples: [(String, Double)]) {
         let temperatures = keys.contains("Tg") ? gpuSamples : cpuSamples
@@ -247,6 +249,8 @@ struct ControlTests {
         try checkTemporaryOverride()
         checkLinearAntiHuntingMath()
         try checkEngineSafetyAndWearProtection()
+        try checkCPUSensorDiscoveryAndFiltering()
+        try checkGPUSensorDiscovery()
         try checkCPUSensorDiscoveryAndFiltering()
 
         if failures == 0 {
@@ -808,5 +812,56 @@ struct ControlTests {
         try avgEngine.tick(now: Date(timeIntervalSince1970: 7_000_000), overrideTime: 7000)
         check(near(avgShared.currentSnapshot().tempCPU ?? 0, 65.0),
               "Engine.tick must filter parked CPU diodes before computing avg CPU temperature")
+    }
+
+    static func checkGPUSensorDiscovery() throws {
+        // 1. Base M1 (MacBookPro17,1): Tg1b/Tg4b permanently read 0.0; active GPU sensors are Th1a..z and Ts1a..z.
+        // Th1H (heatsink) and Ts1P (SSD controller) must NOT be matched.
+        let baseM1 = SensorDiscoveryHardware(sensorReadings: [
+            "Tg1b": 0.0, "Tg4b": 0.0,
+            "Th1H": 23.1, "Th1a": 35.4, "Th1b": 44.4, "Th1x": 35.6, "Th1z": 44.6,
+            "Ts1P": 22.0, "Ts1a": 38.1, "Ts1b": 43.1, "Ts1x": 39.2, "Ts1z": 44.2,
+            "Tp4z": 46.0,
+        ])
+        let expectedM1GPUKeys = ["Th1a", "Th1b", "Th1x", "Th1z", "Ts1a", "Ts1b", "Ts1x", "Ts1z"]
+        let m1GPU = baseM1.resolveGPUSensors(prefixes: defaultGPUSensorPrefixes)
+        check(m1GPU.keys == expectedM1GPUKeys
+              && m1GPU.matchedPrefixes == expectedM1GPUKeys
+              && m1GPU.fallbackPrefixes == expectedM1GPUKeys,
+              "base M1 with stub 0C Tg keys must fall back to exact 8 Th1/Ts1 GPU keys (got \(m1GPU.keys))")
+        check(!m1GPU.keys.contains("Th1H") && !m1GPU.keys.contains("Ts1P"),
+              "GPU fallback must not include Th1H heatsink or Ts1P SSD controller keys")
+
+        var m1Raw = Config.defaults()
+        m1Raw.schedule = []
+        let m1Shared = SharedState()
+        let m1Engine = try Engine(smc: baseM1, config: RuntimeConfig.from(m1Raw),
+                                  configPath: "test", shared: m1Shared)
+        check(m1Engine.gpuKeys == expectedM1GPUKeys && m1Engine.gpuFallbackPrefixes == expectedM1GPUKeys,
+              "Engine must adopt base M1 GPU fallback keys")
+        try m1Engine.tick(now: Date(timeIntervalSince1970: 8_000_000), overrideTime: 8000)
+        let snap = m1Shared.currentSnapshot()
+        check(near(snap.tempGPU ?? 0, 44.6) && snap.gpuSensorCount == 8,
+              "Engine.tick on base M1 must report GPU temp 44.6C across 8 sensors (got \(String(describing: snap.tempGPU)), count=\(snap.gpuSensorCount))")
+
+        // 2. M1 Pro / M5 hardware with readable Tg* resolves directly without fallback.
+        let m5HW = SensorDiscoveryHardware(sensorReadings: ["Tg08": 43.0, "Tp00": 45.0])
+        let m5GPU = m5HW.resolveGPUSensors(prefixes: defaultGPUSensorPrefixes)
+        check(m5GPU.keys == ["Tg08"] && m5GPU.matchedPrefixes == ["Tg"] && m5GPU.fallbackPrefixes == nil,
+              "readable Tg* sensors must resolve directly without fallback")
+
+        // 3. Power-gated Tg08 (0.0) on M2-M6 without Th1a..Ts1z preserves Tg08 with no fallback.
+        let powerGatedHW = SensorDiscoveryHardware(sensorReadings: ["Tg08": 0.0, "Tp00": 45.0, "Ts1P": 30.0])
+        let gatedGPU = powerGatedHW.resolveGPUSensors(prefixes: defaultGPUSensorPrefixes)
+        check(gatedGPU.keys == ["Tg08"] && gatedGPU.matchedPrefixes == ["Tg"] && gatedGPU.fallbackPrefixes == nil,
+              "transiently power-gated Tg* without M1 fallback keys must preserve Tg keys")
+
+        // 4. Empty or custom gpu_sensors must not trigger fallback.
+        let emptyGPU = baseM1.resolveGPUSensors(prefixes: [])
+        check(emptyGPU.keys.isEmpty && emptyGPU.fallbackPrefixes == nil,
+              "empty gpu_sensors must stay empty without fallback")
+        let customGPU = baseM1.resolveGPUSensors(prefixes: ["CUSTOM"])
+        check(customGPU.keys.isEmpty && customGPU.fallbackPrefixes == nil,
+              "custom gpu_sensors must stay fail-closed without fallback")
     }
 }

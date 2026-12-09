@@ -14,19 +14,32 @@ enum SensorHeatmapGrouping {
         ("CPU · TPD", "TPD"),
         ("CPU · TRD", "TRD"),
     ]
+    private static let gpuBuckets: [(id: String, prefix: String)] = [
+        ("GPU · Tg", "Tg"),
+        ("GPU · Th1", "Th1"),
+        ("GPU · Ts1", "Ts1"),
+    ]
 
-    static func groups(cpu: [SensorReading], gpu: [SensorReading]) -> [SensorHeatmapGroup] {
-        var result: [SensorHeatmapGroup] = cpuBuckets.map { bucket in
-            SensorHeatmapGroup(id: bucket.id, isCPU: true, readings: cpu.filter { $0.key.hasPrefix(bucket.prefix) })
+    private static func grouped(
+        readings: [SensorReading],
+        buckets: [(id: String, prefix: String)],
+        isCPU: Bool,
+        otherLabel: String
+    ) -> [SensorHeatmapGroup] {
+        var result = buckets.map { bucket in
+            SensorHeatmapGroup(id: bucket.id, isCPU: isCPU, readings: readings.filter { $0.key.hasPrefix(bucket.prefix) })
         }
-        let knownPrefixes = cpuBuckets.map(\.prefix)
-        let otherCPU = cpu.filter { reading in
+        let knownPrefixes = buckets.map(\.prefix)
+        let other = readings.filter { reading in
             !knownPrefixes.contains(where: { reading.key.hasPrefix($0) })
         }
-        result.append(SensorHeatmapGroup(id: tr("CPU · 其他", "CPU · Other"), isCPU: true, readings: otherCPU))
-        result.append(SensorHeatmapGroup(id: "GPU · Tg", isCPU: false, readings: gpu.filter { $0.key.hasPrefix("Tg") }))
-        result.append(SensorHeatmapGroup(id: tr("GPU · 其他", "GPU · Other"), isCPU: false, readings: gpu.filter { !$0.key.hasPrefix("Tg") }))
+        result.append(SensorHeatmapGroup(id: otherLabel, isCPU: isCPU, readings: other))
         return result
+    }
+
+    static func groups(cpu: [SensorReading], gpu: [SensorReading]) -> [SensorHeatmapGroup] {
+        grouped(readings: cpu, buckets: cpuBuckets, isCPU: true, otherLabel: tr("CPU · 其他", "CPU · Other"))
+            + grouped(readings: gpu, buckets: gpuBuckets, isCPU: false, otherLabel: tr("GPU · 其他", "GPU · Other"))
     }
 }
 

@@ -105,6 +105,8 @@ struct DashboardTests {
         ]
         let gpuInput = [
             SensorReading(key: "Tg05", value: 49),
+            SensorReading(key: "Th1a", value: 46),
+            SensorReading(key: "Ts1z", value: 55),
             SensorReading(key: "Th0a", value: 34),
         ]
         let grouped = SensorHeatmapGrouping.groups(cpu: cpuInput, gpu: gpuInput)
@@ -118,7 +120,9 @@ struct DashboardTests {
         let gpuGroupedCount = grouped.filter { !$0.isCPU }.reduce(0) { $0 + $1.readings.count }
         precondition(cpuGroupedCount == cpuInput.count && gpuGroupedCount == gpuInput.count)
         precondition(byID["GPU · Tg"]?.readings.map(\.key) == ["Tg05"])
-        precondition(grouped.filter { !$0.isCPU && $0.id != "GPU · Tg" }.flatMap(\.readings).map(\.key) == ["Th0a"])
+        precondition(byID["GPU · Th1"]?.readings.map(\.key) == ["Th1a"])
+        precondition(byID["GPU · Ts1"]?.readings.map(\.key) == ["Ts1z"])
+        precondition(grouped.filter { !$0.isCPU && !["GPU · Tg", "GPU · Th1", "GPU · Ts1"].contains($0.id) }.flatMap(\.readings).map(\.key) == ["Th0a"])
     }
 
     private static func checkIntegrationPaths() throws {

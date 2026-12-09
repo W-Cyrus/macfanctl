@@ -1,11 +1,13 @@
 import Foundation
 import Darwin
 
-struct CPUSensorResolution: Equatable {
+struct SensorResolution: Equatable {
     let keys: [String]
     let matchedPrefixes: [String]
     let fallbackPrefixes: [String]?
 }
+
+typealias CPUSensorResolution = SensorResolution
 
 protocol FanHardware {
     var fanCount: Int { get }
@@ -21,25 +23,45 @@ protocol FanHardware {
 }
 
 extension FanHardware {
+    private func resolveSensors(
+        prefixes: [String],
+        allowFallback: Bool,
+        fallbackGroups: [[String]]
+    ) -> SensorResolution {
+        let direct = discoverSensors(prefixes: prefixes)
+        if !direct.isEmpty, !allowFallback || temperature(keys: direct, mode: "max").value != nil {
+            return SensorResolution(keys: direct, matchedPrefixes: prefixes, fallbackPrefixes: nil)
+        }
+        if allowFallback {
+            for candidate in fallbackGroups where candidate != prefixes {
+                let keys = discoverSensors(prefixes: candidate)
+                if !keys.isEmpty, temperature(keys: keys, mode: "max").value != nil {
+                    return SensorResolution(keys: keys, matchedPrefixes: candidate, fallbackPrefixes: candidate)
+                }
+            }
+        }
+        return SensorResolution(keys: direct, matchedPrefixes: prefixes, fallbackPrefixes: nil)
+    }
+
     /// Resolve CPU temperature sensor keys from configured prefixes, falling
     /// back across known Apple Silicon SMC key families only when the
     /// configured prefixes are built-in defaults (`["Tp", "Te"]` or legacy
     /// `["TPD", "TRD"]`). Explicit custom prefixes remain fail-closed.
-    func resolveCPUSensors(prefixes: [String]) -> CPUSensorResolution {
-        let direct = discoverSensors(prefixes: prefixes)
+    func resolveCPUSensors(prefixes: [String]) -> SensorResolution {
         let allowFallback = (prefixes == defaultCPUSensorPrefixes || prefixes == legacyCPUSensorPrefixes)
-        if !direct.isEmpty, !allowFallback || temperature(keys: direct, mode: "max").value != nil {
-            return CPUSensorResolution(keys: direct, matchedPrefixes: prefixes, fallbackPrefixes: nil)
-        }
-        if allowFallback {
-            for candidate in fallbackCPUSensorPrefixGroups where candidate != prefixes {
-                let keys = discoverSensors(prefixes: candidate)
-                if !keys.isEmpty, temperature(keys: keys, mode: "max").value != nil {
-                    return CPUSensorResolution(keys: keys, matchedPrefixes: candidate, fallbackPrefixes: candidate)
-                }
-            }
-        }
-        return CPUSensorResolution(keys: direct, matchedPrefixes: prefixes, fallbackPrefixes: nil)
+        return resolveSensors(prefixes: prefixes,
+                              allowFallback: allowFallback,
+                              fallbackGroups: fallbackCPUSensorPrefixGroups)
+    }
+
+    /// Resolve GPU temperature sensor keys from configured prefixes, falling
+    /// back to base Apple M1's active GPU thermal diodes (`Th1a..Th1z`,
+    /// `Ts1a..Ts1z`) when `["Tg"]` is absent or reports only disabled stubs.
+    func resolveGPUSensors(prefixes: [String]) -> SensorResolution {
+        let allowFallback = (prefixes == defaultGPUSensorPrefixes)
+        return resolveSensors(prefixes: prefixes,
+                              allowFallback: allowFallback,
+                              fallbackGroups: fallbackGPUSensorPrefixGroups)
     }
 }
 

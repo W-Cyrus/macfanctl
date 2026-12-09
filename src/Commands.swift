@@ -15,7 +15,7 @@ func directSnapshot(configPath: String?) -> StatusSnapshot {
 
     let fans = smc.fans(cfg.fanIndices)
     let cpuKeys = smc.resolveCPUSensors(prefixes: cfg.cpuPrefixes).keys
-    let gpuKeys = smc.discoverSensors(prefixes: cfg.gpuPrefixes)
+    let gpuKeys = smc.resolveGPUSensors(prefixes: cfg.gpuPrefixes).keys
     let (_, rawCpuSamples) = smc.temperature(keys: cpuKeys, mode: cfg.sensorMode)
     let (cpu, cpuSamples) = SMCDevice.filterPowerGatedCPU(
         samples: rawCpuSamples, mode: cfg.sensorMode)
@@ -394,6 +394,10 @@ func preflightHardware(_ cfg: RuntimeConfig, smc: SMCDevice, configPath: String)
     if let fallback = resolution.fallbackPrefixes {
         print("note: configured CPU sensors \(cfg.cpuPrefixes) not found; using fallback \(fallback)")
     }
+    let gpuResolution = smc.resolveGPUSensors(prefixes: cfg.gpuPrefixes)
+    if let fallback = gpuResolution.fallbackPrefixes {
+        print("note: configured GPU sensors \(cfg.gpuPrefixes) not found; using fallback \(fallback)")
+    }
 }
 
 func commandInstall(explicitConfig: String?) {
@@ -628,8 +632,9 @@ func commandProbe() {
                      Int(smc.fanMode(fan.index) ?? 255)))
     }
     let cpuResolution = smc.resolveCPUSensors(prefixes: defaultCPUSensorPrefixes)
-    let gpu = smc.discoverSensors(prefixes: defaultGPUSensorPrefixes)
-    print("cpu prefixes=\(cpuResolution.matchedPrefixes) sensors=\(cpuResolution.keys.count) gpu prefixes=\(defaultGPUSensorPrefixes) sensors=\(gpu.count)")
+    let gpuResolution = smc.resolveGPUSensors(prefixes: defaultGPUSensorPrefixes)
+    let gpu = gpuResolution.keys
+    print("cpu prefixes=\(cpuResolution.matchedPrefixes) sensors=\(cpuResolution.keys.count) gpu prefixes=\(gpuResolution.matchedPrefixes) sensors=\(gpu.count)")
     let (_, rawCpuSamples) = smc.temperature(keys: cpuResolution.keys, mode: "max")
     let (cpuTemp, cpuSamples) = SMCDevice.filterPowerGatedCPU(samples: rawCpuSamples, mode: "max")
     let (_, rawGpuSamples) = smc.temperature(keys: gpu, mode: "max")

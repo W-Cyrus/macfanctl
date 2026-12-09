@@ -10,6 +10,10 @@ let fallbackCPUSensorPrefixGroups: [[String]] = [
     ["TPD", "TRD"],
     ["TCM"],
 ]
+let fallbackGPUSensorPrefixGroups: [[String]] = [
+    ["Tg"],
+    ["Th1a", "Th1b", "Th1x", "Th1z", "Ts1a", "Ts1b", "Ts1x", "Ts1z"],
+]
 
 // MARK: - Raw configuration (decoded from JSON, snake_case)
 

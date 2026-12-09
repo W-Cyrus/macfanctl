@@ -165,6 +165,7 @@ final class Engine {
     let cpuKeys: [String]
     let cpuFallbackPrefixes: [String]?
     let gpuKeys: [String]
+    let gpuFallbackPrefixes: [String]?
 
     private(set) var activeProfile: String
     private var overrideAuto = false
@@ -226,7 +227,9 @@ final class Engine {
         guard !cpuResolution.keys.isEmpty else { throw EngineError.noSensors }
         self.cpuKeys = cpuResolution.keys
         self.cpuFallbackPrefixes = cpuResolution.fallbackPrefixes
-        self.gpuKeys = smc.discoverSensors(prefixes: config.gpuPrefixes)
+        let gpuResolution = smc.resolveGPUSensors(prefixes: config.gpuPrefixes)
+        self.gpuKeys = gpuResolution.keys
+        self.gpuFallbackPrefixes = gpuResolution.fallbackPrefixes
         self.initialProfiles = makeProfilesSnapshot(config, active: config.activeProfile)
     }
 
@@ -264,6 +267,9 @@ final class Engine {
 
         if let fallback = cpuFallbackPrefixes {
             log("configured CPU prefixes \(config.cpuPrefixes) unavailable on this Mac; using fallback \(fallback)")
+        }
+        if let fallback = gpuFallbackPrefixes {
+            log("configured GPU prefixes \(config.gpuPrefixes) unavailable on this Mac; using fallback \(fallback)")
         }
         log("started config=\(configPath) fans=\(fans.map { $0.index }) cpuSensors=\(cpuKeys.count) gpuSensors=\(gpuKeys.count) poll=\(config.poll)s profile=\(activeProfile) log=\(config.logPath)")
         updateSnapshot(mode: "auto", modeLabel: "系统自动", target: nil, schedule: "-", cpu: nil, gpu: nil, overall: nil)
