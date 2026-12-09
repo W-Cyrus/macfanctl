@@ -71,7 +71,7 @@ let specifications: [(name: String, command: String, description: String, input:
     ("resume", "resume", "Resume daemon-managed fan control.", noInput, false)
 ]
 
-let server = Server(name: "MacFanCtl", version: "0.8.1", capabilities: .init(tools: .init(listChanged: false)))
+let server = Server(name: "MacFanCtl", version: "0.8.2", capabilities: .init(tools: .init(listChanged: false)))
 await server.withMethodHandler(ListTools.self) { _ in
     ListTools.Result(tools: specifications.map {
         Tool(name: $0.name, description: $0.description, inputSchema: $0.input,

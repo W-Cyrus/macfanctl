@@ -649,6 +649,6 @@ func commandProbe() {
 }
 
 func commandVersion() {
-    print("macfanctl 0.8.1")
+    print("macfanctl 0.8.2")
     print("Author: W-Cyrus")
 }
