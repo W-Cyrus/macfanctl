@@ -14,9 +14,11 @@ func directSnapshot(configPath: String?) -> StatusSnapshot {
     do { cfg = try RuntimeConfig.from(raw) } catch { return .stopped() }
 
     let fans = smc.fans(cfg.fanIndices)
-    let cpuKeys = smc.discoverSensors(prefixes: cfg.cpuPrefixes)
+    let cpuKeys = smc.resolveCPUSensors(prefixes: cfg.cpuPrefixes).keys
     let gpuKeys = smc.discoverSensors(prefixes: cfg.gpuPrefixes)
-    let (cpu, cpuSamples) = smc.temperature(keys: cpuKeys, mode: cfg.sensorMode)
+    let (_, rawCpuSamples) = smc.temperature(keys: cpuKeys, mode: cfg.sensorMode)
+    let (cpu, cpuSamples) = SMCDevice.filterPowerGatedCPU(
+        samples: rawCpuSamples, mode: cfg.sensorMode)
     let (_, rawGpuSamples) = smc.temperature(keys: gpuKeys, mode: cfg.sensorMode)
     let (gpuFiltered, gpuSamples) = SMCDevice.filterPowerGatedGPU(
         samples: rawGpuSamples, cpu: cpu, mode: cfg.sensorMode)
@@ -384,8 +386,13 @@ func preflightHardware(_ cfg: RuntimeConfig, smc: SMCDevice, configPath: String)
     guard !smc.fans(cfg.fanIndices).isEmpty else {
         die("no controllable fans for fan_indices \(cfg.fanIndices ?? []); this Mac may be fanless")
     }
-    guard !smc.discoverSensors(prefixes: cfg.cpuPrefixes).isEmpty else {
-        die("no CPU temperature sensors matched \(cfg.cpuPrefixes). Edit \"sensors\" in \(configPath) for this Mac model.")
+    let resolution = smc.resolveCPUSensors(prefixes: cfg.cpuPrefixes)
+    guard !resolution.keys.isEmpty,
+          smc.temperature(keys: resolution.keys, mode: "max").value != nil else {
+        die("no CPU temperature sensors matched \(cfg.cpuPrefixes). Run \"macfanctl probe\" and edit \"sensors\" in \(configPath) for this Mac model.")
+    }
+    if let fallback = resolution.fallbackPrefixes {
+        print("note: configured CPU sensors \(cfg.cpuPrefixes) not found; using fallback \(fallback)")
     }
 }
 
@@ -620,11 +627,13 @@ func commandProbe() {
                      smc.read("F\(fan.index)Tg") ?? -1,
                      Int(smc.fanMode(fan.index) ?? 255)))
     }
-    let cpu = smc.discoverSensors(prefixes: ["TPD", "TRD"])
-    let gpu = smc.discoverSensors(prefixes: ["Tg"])
-    print("cpu sensors=\(cpu.count) gpu sensors=\(gpu.count)")
-    let (cpuTemp, cpuSamples) = smc.temperature(keys: cpu, mode: "max")
-    let (gpuTemp, gpuSamples) = smc.temperature(keys: gpu, mode: "max")
+    let cpuResolution = smc.resolveCPUSensors(prefixes: defaultCPUSensorPrefixes)
+    let gpu = smc.discoverSensors(prefixes: defaultGPUSensorPrefixes)
+    print("cpu prefixes=\(cpuResolution.matchedPrefixes) sensors=\(cpuResolution.keys.count) gpu prefixes=\(defaultGPUSensorPrefixes) sensors=\(gpu.count)")
+    let (_, rawCpuSamples) = smc.temperature(keys: cpuResolution.keys, mode: "max")
+    let (cpuTemp, cpuSamples) = SMCDevice.filterPowerGatedCPU(samples: rawCpuSamples, mode: "max")
+    let (_, rawGpuSamples) = smc.temperature(keys: gpu, mode: "max")
+    let (gpuTemp, gpuSamples) = SMCDevice.filterPowerGatedGPU(samples: rawGpuSamples, cpu: cpuTemp, mode: "max")
     print(String(format: "cpu max=%.2f  gpu max=%.2f", cpuTemp ?? -1, gpuTemp ?? -1))
     for (k, v) in cpuSamples.sorted(by: { $0.1 > $1.1 }).prefix(4) {
         print(String(format: "  %@ = %.2f", k, v))

@@ -163,6 +163,7 @@ final class Engine {
     let shared: SharedState
     private(set) var fans: [SMCDevice.Fan]
     let cpuKeys: [String]
+    let cpuFallbackPrefixes: [String]?
     let gpuKeys: [String]
 
     private(set) var activeProfile: String
@@ -221,9 +222,10 @@ final class Engine {
         }
         self.fans = discoveredFans
 
-        let cpu = smc.discoverSensors(prefixes: config.cpuPrefixes)
-        guard !cpu.isEmpty else { throw EngineError.noSensors }
-        self.cpuKeys = cpu
+        let cpuResolution = smc.resolveCPUSensors(prefixes: config.cpuPrefixes)
+        guard !cpuResolution.keys.isEmpty else { throw EngineError.noSensors }
+        self.cpuKeys = cpuResolution.keys
+        self.cpuFallbackPrefixes = cpuResolution.fallbackPrefixes
         self.gpuKeys = smc.discoverSensors(prefixes: config.gpuPrefixes)
         self.initialProfiles = makeProfilesSnapshot(config, active: config.activeProfile)
     }
@@ -260,6 +262,9 @@ final class Engine {
         powerMonitor.start()
         defer { powerMonitor.stop() }
 
+        if let fallback = cpuFallbackPrefixes {
+            log("configured CPU prefixes \(config.cpuPrefixes) unavailable on this Mac; using fallback \(fallback)")
+        }
         log("started config=\(configPath) fans=\(fans.map { $0.index }) cpuSensors=\(cpuKeys.count) gpuSensors=\(gpuKeys.count) poll=\(config.poll)s profile=\(activeProfile) log=\(config.logPath)")
         updateSnapshot(mode: "auto", modeLabel: "系统自动", target: nil, schedule: "-", cpu: nil, gpu: nil, overall: nil)
 
@@ -533,7 +538,9 @@ final class Engine {
 
         refreshFanRangeIfNeeded(overrideTime: overrideTime)
 
-        let (cpu, cpuSamples) = smc.temperature(keys: cpuKeys, mode: config.sensorMode)
+        let (_, rawCpuSamples) = smc.temperature(keys: cpuKeys, mode: config.sensorMode)
+        let (cpu, cpuSamples) = SMCDevice.filterPowerGatedCPU(
+            samples: rawCpuSamples, mode: config.sensorMode)
         let (_, rawGpuSamples) = smc.temperature(keys: gpuKeys, mode: config.sensorMode)
         let (gpuFiltered, gpuSamples) = SMCDevice.filterPowerGatedGPU(
             samples: rawGpuSamples, cpu: cpu, mode: config.sensorMode)

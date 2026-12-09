@@ -93,6 +93,32 @@ struct DashboardTests {
             precondition(L.profileName(id: id, label: zhLabel, language: .zhHans) == zhLabel)
             precondition(L.profileName(id: id, label: zhLabel, language: .en) == english)
         }
+
+        // Sensor heatmap grouping for M1 (Tp/Te/Tg), legacy (TPD/TRD), Tc, and fallback Other buckets
+        let cpuInput = [
+            SensorReading(key: "Tp01", value: 52),
+            SensorReading(key: "Te00", value: 48),
+            SensorReading(key: "Tc0a", value: 50),
+            SensorReading(key: "TPD0", value: 41),
+            SensorReading(key: "TRD0", value: 40),
+            SensorReading(key: "TaLP", value: 33),
+        ]
+        let gpuInput = [
+            SensorReading(key: "Tg05", value: 49),
+            SensorReading(key: "Th0a", value: 34),
+        ]
+        let grouped = SensorHeatmapGrouping.groups(cpu: cpuInput, gpu: gpuInput)
+        let byID = Dictionary(uniqueKeysWithValues: grouped.map { ($0.id, $0) })
+        precondition(byID["CPU · Tp"]?.readings.map(\.key) == ["Tp01"])
+        precondition(byID["CPU · Te"]?.readings.map(\.key) == ["Te00"])
+        precondition(byID["CPU · Tc"]?.readings.map(\.key) == ["Tc0a"])
+        precondition(byID["CPU · TPD"]?.readings.map(\.key) == ["TPD0"])
+        precondition(byID["CPU · TRD"]?.readings.map(\.key) == ["TRD0"])
+        let cpuGroupedCount = grouped.filter(\.isCPU).reduce(0) { $0 + $1.readings.count }
+        let gpuGroupedCount = grouped.filter { !$0.isCPU }.reduce(0) { $0 + $1.readings.count }
+        precondition(cpuGroupedCount == cpuInput.count && gpuGroupedCount == gpuInput.count)
+        precondition(byID["GPU · Tg"]?.readings.map(\.key) == ["Tg05"])
+        precondition(grouped.filter { !$0.isCPU && $0.id != "GPU · Tg" }.flatMap(\.readings).map(\.key) == ["Th0a"])
     }
 
     private static func checkIntegrationPaths() throws {

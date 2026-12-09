@@ -175,6 +175,17 @@ struct ConfigTests {
         check((try? RuntimeConfig.from(duplicateFans)) == nil,
               "duplicate fan_indices must be rejected")
 
+        check(Config.defaults().sensors == ["Tp", "Te"],
+              "default sensors must target Apple Silicon Tp/Te cores")
+        var omittedSensors = Config.defaults()
+        omittedSensors.sensors = nil
+        check((try? RuntimeConfig.from(omittedSensors))?.cpuPrefixes == ["Tp", "Te"],
+              "omitted sensors must default to Tp/Te")
+        var legacySensors = Config.defaults()
+        legacySensors.sensors = ["TPD", "TRD"]
+        check((try? RuntimeConfig.from(legacySensors))?.cpuPrefixes == ["TPD", "TRD"],
+              "legacy TPD/TRD sensor configuration must still validate")
+
         if failures == 0 {
             print("config tests passed")
         } else {
@@ -215,6 +226,7 @@ struct ConfigTests {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let exampleData = try Data(contentsOf: URL(fileURLWithPath: "config.example.json"))
         let example = try decoder.decode(Config.self, from: exampleData)
+        check(example.sensors == ["Tp", "Te"], "config.example.json must default sensors to Tp/Te")
         check(builtinFanProfileOrder == expected.map(\.id), "the default profile list has five presets in design order")
         for raw in [Config.defaults(), example] {
             let config = try RuntimeConfig.from(raw)

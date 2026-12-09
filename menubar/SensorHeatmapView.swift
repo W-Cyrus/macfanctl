@@ -1,5 +1,35 @@
 import SwiftUI
 
+struct SensorHeatmapGroup: Identifiable {
+    let id: String
+    let isCPU: Bool
+    let readings: [SensorReading]
+}
+
+enum SensorHeatmapGrouping {
+    private static let cpuBuckets: [(id: String, prefix: String)] = [
+        ("CPU · Tp", "Tp"),
+        ("CPU · Te", "Te"),
+        ("CPU · Tc", "Tc"),
+        ("CPU · TPD", "TPD"),
+        ("CPU · TRD", "TRD"),
+    ]
+
+    static func groups(cpu: [SensorReading], gpu: [SensorReading]) -> [SensorHeatmapGroup] {
+        var result: [SensorHeatmapGroup] = cpuBuckets.map { bucket in
+            SensorHeatmapGroup(id: bucket.id, isCPU: true, readings: cpu.filter { $0.key.hasPrefix(bucket.prefix) })
+        }
+        let knownPrefixes = cpuBuckets.map(\.prefix)
+        let otherCPU = cpu.filter { reading in
+            !knownPrefixes.contains(where: { reading.key.hasPrefix($0) })
+        }
+        result.append(SensorHeatmapGroup(id: tr("CPU · 其他", "CPU · Other"), isCPU: true, readings: otherCPU))
+        result.append(SensorHeatmapGroup(id: "GPU · Tg", isCPU: false, readings: gpu.filter { $0.key.hasPrefix("Tg") }))
+        result.append(SensorHeatmapGroup(id: tr("GPU · 其他", "GPU · Other"), isCPU: false, readings: gpu.filter { !$0.key.hasPrefix("Tg") }))
+        return result
+    }
+}
+
 struct SensorHeatmapView: View {
     let status: StatusSnapshot?
     @ObservedObject private var locale = AppLocale.shared
@@ -13,22 +43,8 @@ struct SensorHeatmapView: View {
 
     private enum FamilyFilter: Hashable { case all, cpu, gpu }
 
-    private struct Group: Identifiable {
-        let id: String
-        let isCPU: Bool
-        let readings: [SensorReading]
-    }
-
-    private var groups: [Group] {
-        let cpu = status?.cpuReadings ?? []
-        let gpu = status?.gpuReadings ?? []
-        return [
-            Group(id: "CPU · TPD", isCPU: true, readings: cpu.filter { $0.key.hasPrefix("TPD") }),
-            Group(id: "CPU · TRD", isCPU: true, readings: cpu.filter { $0.key.hasPrefix("TRD") }),
-            Group(id: tr("CPU · 其他", "CPU · Other"), isCPU: true, readings: cpu.filter { !$0.key.hasPrefix("TPD") && !$0.key.hasPrefix("TRD") }),
-            Group(id: "GPU · Tg", isCPU: false, readings: gpu.filter { $0.key.hasPrefix("Tg") }),
-            Group(id: tr("GPU · 其他", "GPU · Other"), isCPU: false, readings: gpu.filter { !$0.key.hasPrefix("Tg") })
-        ]
+    private var groups: [SensorHeatmapGroup] {
+        SensorHeatmapGrouping.groups(cpu: status?.cpuReadings ?? [], gpu: status?.gpuReadings ?? [])
     }
 
     private var allReadings: [SensorReading] { groups.flatMap(\.readings) }
@@ -44,14 +60,14 @@ struct SensorHeatmapView: View {
         return values.isEmpty ? status?.tempGPU : values.reduce(0, +) / Double(values.count)
     }
 
-    private var filtered: [Group] {
+    private var filtered: [SensorHeatmapGroup] {
         let filter = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return groups.compactMap { group in
             if familyFilter == .cpu && !group.isCPU { return nil }
             if familyFilter == .gpu && group.isCPU { return nil }
             let readings = group.readings.filter { filter.isEmpty || $0.key.localizedCaseInsensitiveContains(filter) }
             guard !readings.isEmpty else { return nil }
-            return Group(id: group.id, isCPU: group.isCPU, readings: readings)
+            return SensorHeatmapGroup(id: group.id, isCPU: group.isCPU, readings: readings)
         }
     }
 

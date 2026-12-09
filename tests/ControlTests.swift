@@ -53,6 +53,48 @@ private final class TestFanHardware: FanHardware {
     func power() -> (system: Double?, chip: Double?) { (18.5, nil) }
 }
 
+private final class SensorDiscoveryHardware: FanHardware {
+    let fanRanges = [SMCDevice.Fan(index: 0, minRPM: 1199, maxRPM: 7199)]
+    var sensorReadings: [String: Double]
+    var fanCount: Int { fanRanges.count }
+
+    init(sensorReadings: [String: Double]) {
+        self.sensorReadings = sensorReadings
+    }
+
+    func read(_ key: String) -> Double? { sensorReadings[key] }
+    func write(_ key: String, _ value: Double) -> Int32 { 0 }
+    func fanMode(_ index: Int) -> UInt8? { 0 }
+    func setFanMode(_ index: Int, _ mode: UInt8) -> Int32 { 0 }
+    func fans(_ indices: [Int]?) -> [SMCDevice.Fan] { fanRanges }
+
+    func discoverSensors(prefixes: [String]) -> [String] {
+        sensorReadings.keys
+            .filter { key in prefixes.contains(where: { key.hasPrefix($0) }) }
+            .sorted()
+    }
+
+    func temperature(keys: [String], mode: String) -> (value: Double?, samples: [(String, Double)]) {
+        var values: [Double] = []
+        var samples: [(String, Double)] = []
+        for key in keys {
+            if let v = sensorReadings[key], SMCDevice.isValidTemperature(v) {
+                values.append(v)
+                samples.append((key, v))
+            }
+        }
+        guard !values.isEmpty else { return (nil, samples) }
+        let agg = mode == "avg" ? values.reduce(0, +) / Double(values.count) : values.max()!
+        return (agg, samples)
+    }
+
+    func fanSnapshot(_ fan: SMCDevice.Fan) -> FanSnapshot {
+        FanSnapshot(index: fan.index, actual: 0, target: 0, minRPM: fan.minRPM, maxRPM: fan.maxRPM, mode: 0)
+    }
+
+    func power() -> (system: Double?, chip: Double?) { (nil, nil) }
+}
+
 /// Deterministic checks for control math and the engine using simulated hardware.
 
 @main
@@ -205,6 +247,7 @@ struct ControlTests {
         try checkTemporaryOverride()
         checkLinearAntiHuntingMath()
         try checkEngineSafetyAndWearProtection()
+        try checkCPUSensorDiscoveryAndFiltering()
 
         if failures == 0 {
             print("control tests passed")
@@ -655,5 +698,115 @@ struct ControlTests {
             check(near(coldRoom.value ?? 0, 14.0),
                   "genuine cold-room GPU readings must be preserved when CPU is also cold")
         }
+    }
+
+    static func checkCPUSensorDiscoveryAndFiltering() throws {
+        // 1. M1-like hardware (Tp/Te/Tg only, no TPD/TRD): default ["Tp", "Te"] resolves directly.
+        let m1Hardware = SensorDiscoveryHardware(sensorReadings: [
+            "Tp01": 52.0, "Tp09": 58.0, "Te00": 48.0, "Tg05": 50.0,
+        ])
+        let directM1 = m1Hardware.resolveCPUSensors(prefixes: defaultCPUSensorPrefixes)
+        check(directM1.keys == ["Te00", "Tp01", "Tp09"]
+              && directM1.matchedPrefixes == ["Tp", "Te"]
+              && directM1.fallbackPrefixes == nil,
+              "M1 hardware must match default Tp/Te prefixes without fallback")
+
+        // 2. Legacy ["TPD", "TRD"] on M1-like hardware falls back to ["Tp", "Te"] and ticks cleanly.
+        let legacyFallback = m1Hardware.resolveCPUSensors(prefixes: legacyCPUSensorPrefixes)
+        check(legacyFallback.keys == ["Te00", "Tp01", "Tp09"]
+              && legacyFallback.matchedPrefixes == ["Tp", "Te"]
+              && legacyFallback.fallbackPrefixes == ["Tp", "Te"],
+              "legacy TPD/TRD config on M1 must fall back to Tp/Te")
+        var legacyRaw = Config.defaults()
+        legacyRaw.sensors = ["TPD", "TRD"]
+        legacyRaw.schedule = []
+        let m1Shared = SharedState()
+        let m1Engine = try Engine(smc: m1Hardware, config: RuntimeConfig.from(legacyRaw),
+                                  configPath: "test", shared: m1Shared)
+        check(m1Engine.cpuKeys == ["Te00", "Tp01", "Tp09"] && m1Engine.cpuFallbackPrefixes == ["Tp", "Te"],
+              "Engine must adopt Tp/Te fallback keys on M1")
+        try m1Engine.tick(now: Date(timeIntervalSince1970: 6_000_000), overrideTime: 6000)
+        let m1Status = m1Shared.currentSnapshot()
+        check(near(m1Status.tempCPU ?? 0, 58.0) && near(m1Status.tempGPU ?? 0, 50.0)
+              && m1Status.cpuSensorCount == 3,
+              "Engine tick on M1 fallback sensors must read CPU and GPU temperatures cleanly")
+
+        // 3. Legacy ["TPD", "TRD"] on hardware that exposes TPD/TRD stays on TPD/TRD without fallback.
+        let m5Hardware = SensorDiscoveryHardware(sensorReadings: [
+            "TPD0": 42.0, "TRD0": 41.0, "Tp00": 45.0, "Tg08": 43.0,
+        ])
+        let legacyDirect = m5Hardware.resolveCPUSensors(prefixes: legacyCPUSensorPrefixes)
+        check(legacyDirect.keys == ["TPD0", "TRD0"]
+              && legacyDirect.matchedPrefixes == ["TPD", "TRD"]
+              && legacyDirect.fallbackPrefixes == nil,
+              "explicit legacy TPD/TRD must remain untouched when those sensors exist")
+
+        // 4. Fallback chain order: Tp/Te -> Tc -> TPD/TRD -> TCM (including when Tp/Te exist but are unreadable).
+        let tcFallbackHW = SensorDiscoveryHardware(sensorReadings: [
+            "Tp00": 0.0, "Tc0a": 49.0, "TPD0": 40.0, "TCMb": 42.0,
+        ])
+        let tcResolution = tcFallbackHW.resolveCPUSensors(prefixes: defaultCPUSensorPrefixes)
+        check(tcResolution.keys == ["Tc0a"] && tcResolution.fallbackPrefixes == ["Tc"],
+              "unreadable Tp/Te must fall back to Tc first")
+
+        let tpdFallbackHW = SensorDiscoveryHardware(sensorReadings: [
+            "TPD0": 40.0, "TCMb": 42.0,
+        ])
+        let tpdResolution = tpdFallbackHW.resolveCPUSensors(prefixes: defaultCPUSensorPrefixes)
+        check(tpdResolution.keys == ["TPD0"] && tpdResolution.fallbackPrefixes == ["TPD", "TRD"],
+              "missing Tp/Te and Tc must fall back to TPD/TRD")
+
+        let tcmFallbackHW = SensorDiscoveryHardware(sensorReadings: ["TCMb": 42.0])
+        let tcmResolution = tcmFallbackHW.resolveCPUSensors(prefixes: defaultCPUSensorPrefixes)
+        check(tcmResolution.keys == ["TCMb"] && tcmResolution.fallbackPrefixes == ["TCM"],
+              "missing Tp/Te, Tc, and TPD/TRD must fall back to TCM")
+
+        // 5. Explicit custom prefixes remain fail-closed without fallback.
+        let customResolution = m1Hardware.resolveCPUSensors(prefixes: ["CUSTOM"])
+        check(customResolution.keys.isEmpty && customResolution.fallbackPrefixes == nil,
+              "explicit custom prefixes must not fall back")
+        var customRaw = Config.defaults()
+        customRaw.sensors = ["CUSTOM"]
+        var threwNoSensors = false
+        do {
+            _ = try Engine(smc: m1Hardware, config: RuntimeConfig.from(customRaw),
+                           configPath: "test", shared: SharedState())
+        } catch EngineError.noSensors {
+            threwNoSensors = true
+        }
+        check(threwNoSensors, "Engine must still throw EngineError.noSensors for unmatched custom prefixes")
+
+        // 6. Power-gated CPU diode dropout filtering (parked cores at 5..14C while active cores >= 25C).
+        let gatedCPU = SMCDevice.filterPowerGatedCPU(
+            samples: [("Tp00", 62.0), ("Tp1k", 5.2), ("Tp1i", 14.0), ("Tp1j", 18.0)],
+            mode: "avg"
+        )
+        check(near(gatedCPU.value ?? 0, 62.0) && gatedCPU.samples.count == 1,
+              "parked CPU diodes (<15C or far-below <20C) must be filtered when active cores are warm")
+
+        let coldRoomCPU = SMCDevice.filterPowerGatedCPU(
+            samples: [("Tp00", 18.0), ("Tp01", 14.0)],
+            mode: "max"
+        )
+        check(near(coldRoomCPU.value ?? 0, 18.0) && coldRoomCPU.samples.count == 2,
+              "genuine cold-room CPU readings (<25C) must be preserved")
+
+        let emptyCPU = SMCDevice.filterPowerGatedCPU(samples: [], mode: "max")
+        check(emptyCPU.value == nil && emptyCPU.samples.isEmpty,
+              "empty CPU samples must return nil without crashing")
+
+        // End-to-end Engine.tick ignores parked Tp diodes when averaging CPU temperature.
+        let m4ProHW = SensorDiscoveryHardware(sensorReadings: [
+            "Tp00": 65.0, "Tp2Q": 5.2, "Tg04": 48.0,
+        ])
+        var avgRaw = Config.defaults()
+        avgRaw.sensorMode = "avg"
+        avgRaw.schedule = []
+        let avgShared = SharedState()
+        let avgEngine = try Engine(smc: m4ProHW, config: RuntimeConfig.from(avgRaw),
+                                   configPath: "test", shared: avgShared)
+        try avgEngine.tick(now: Date(timeIntervalSince1970: 7_000_000), overrideTime: 7000)
+        check(near(avgShared.currentSnapshot().tempCPU ?? 0, 65.0),
+              "Engine.tick must filter parked CPU diodes before computing avg CPU temperature")
     }
 }

@@ -1,6 +1,12 @@
 import Foundation
 import Darwin
 
+struct CPUSensorResolution: Equatable {
+    let keys: [String]
+    let matchedPrefixes: [String]
+    let fallbackPrefixes: [String]?
+}
+
 protocol FanHardware {
     var fanCount: Int { get }
     func read(_ key: String) -> Double?
@@ -12,6 +18,29 @@ protocol FanHardware {
     func temperature(keys: [String], mode: String) -> (value: Double?, samples: [(String, Double)])
     func fanSnapshot(_ fan: SMCDevice.Fan) -> FanSnapshot
     func power() -> (system: Double?, chip: Double?)
+}
+
+extension FanHardware {
+    /// Resolve CPU temperature sensor keys from configured prefixes, falling
+    /// back across known Apple Silicon SMC key families only when the
+    /// configured prefixes are built-in defaults (`["Tp", "Te"]` or legacy
+    /// `["TPD", "TRD"]`). Explicit custom prefixes remain fail-closed.
+    func resolveCPUSensors(prefixes: [String]) -> CPUSensorResolution {
+        let direct = discoverSensors(prefixes: prefixes)
+        let allowFallback = (prefixes == defaultCPUSensorPrefixes || prefixes == legacyCPUSensorPrefixes)
+        if !direct.isEmpty, !allowFallback || temperature(keys: direct, mode: "max").value != nil {
+            return CPUSensorResolution(keys: direct, matchedPrefixes: prefixes, fallbackPrefixes: nil)
+        }
+        if allowFallback {
+            for candidate in fallbackCPUSensorPrefixGroups where candidate != prefixes {
+                let keys = discoverSensors(prefixes: candidate)
+                if !keys.isEmpty, temperature(keys: keys, mode: "max").value != nil {
+                    return CPUSensorResolution(keys: keys, matchedPrefixes: candidate, fallbackPrefixes: candidate)
+                }
+            }
+        }
+        return CPUSensorResolution(keys: direct, matchedPrefixes: prefixes, fallbackPrefixes: nil)
+    }
 }
 
 struct SMCPowerKeys {
@@ -136,18 +165,15 @@ final class SMCDevice: FanHardware {
         value.isFinite && value >= 5.0 && value <= 120.0
     }
 
-    /// On Apple Silicon unified SoCs, idle power-gated GPU thermal diodes can
-    /// report implausibly low temperatures (< 15°C) while the CPU die on the
-    /// same silicon is warm (>= 25°C). Filter those dropouts before aggregating.
-    static func filterPowerGatedGPU(
+    private static func filterPowerGated(
         samples: [(String, Double)],
-        cpu: Double?,
+        referenceTemp: Double?,
         mode: String
     ) -> (value: Double?, samples: [(String, Double)]) {
         let filtered: [(String, Double)]
-        if let cpu, cpu >= 25.0 {
+        if let referenceTemp, referenceTemp >= 25.0 {
             filtered = samples.filter { _, v in
-                v.isFinite && v >= 15.0 && !(v < 20.0 && cpu - v >= 15.0)
+                v.isFinite && v >= 15.0 && !(v < 20.0 && referenceTemp - v >= 15.0)
             }
         } else {
             filtered = samples
@@ -156,6 +182,28 @@ final class SMCDevice: FanHardware {
         let values = filtered.map(\.1)
         let aggregate = mode == "avg" ? values.reduce(0, +) / Double(values.count) : values.max()!
         return (aggregate, filtered)
+    }
+
+    /// On some Apple Silicon Pro/Max chips, parked/clock-gated CPU diodes
+    /// can report implausibly low temperatures (< 15°C) while active cores on
+    /// the same silicon are warm (>= 25°C). Filter those dropouts before aggregating.
+    static func filterPowerGatedCPU(
+        samples: [(String, Double)],
+        mode: String
+    ) -> (value: Double?, samples: [(String, Double)]) {
+        let referenceTemp = samples.map(\.1).filter(\.isFinite).max()
+        return filterPowerGated(samples: samples, referenceTemp: referenceTemp, mode: mode)
+    }
+
+    /// On Apple Silicon unified SoCs, idle power-gated GPU thermal diodes can
+    /// report implausibly low temperatures (< 15°C) while the CPU die on the
+    /// same silicon is warm (>= 25°C). Filter those dropouts before aggregating.
+    static func filterPowerGatedGPU(
+        samples: [(String, Double)],
+        cpu: Double?,
+        mode: String
+    ) -> (value: Double?, samples: [(String, Double)]) {
+        filterPowerGated(samples: samples, referenceTemp: cpu, mode: mode)
     }
 
     /// Returns the aggregate temperature and every valid per-key sample.

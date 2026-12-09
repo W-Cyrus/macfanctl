@@ -1,6 +1,16 @@
 import Foundation
 import Darwin
 
+let defaultCPUSensorPrefixes = ["Tp", "Te"]
+let defaultGPUSensorPrefixes = ["Tg"]
+let legacyCPUSensorPrefixes = ["TPD", "TRD"]
+let fallbackCPUSensorPrefixGroups: [[String]] = [
+    ["Tp", "Te"],
+    ["Tc"],
+    ["TPD", "TRD"],
+    ["TCM"],
+]
+
 // MARK: - Raw configuration (decoded from JSON, snake_case)
 
 struct Config: Codable {
@@ -34,7 +44,7 @@ struct Config: Codable {
     static let defaultProfiles = builtinFanProfiles
 
     static func defaults() -> Config {
-        Config(pollSeconds: 2, sensors: ["TPD", "TRD"], gpuSensors: ["Tg"],
+        Config(pollSeconds: 2, sensors: defaultCPUSensorPrefixes, gpuSensors: defaultGPUSensorPrefixes,
                sensorMode: "max", hysteresisRpm: 150, stepHysteresisC: 3.0,
                downshiftHoldSeconds: 30, autoHysteresisC: 2.0,
                downshiftRpmPerSecond: 800, linearSmoothingSeconds: 4.0,
@@ -177,9 +187,9 @@ struct RuntimeConfig {
         let poll = raw.pollSeconds ?? 2
         guard poll.isFinite, poll >= 1, poll <= 60 else { throw ConfigError("poll_seconds must be 1..60") }
 
-        let cpuPrefixes = (raw.sensors ?? ["TPD", "TRD"]).filter { !$0.isEmpty }
+        let cpuPrefixes = (raw.sensors ?? defaultCPUSensorPrefixes).filter { !$0.isEmpty }
         guard !cpuPrefixes.isEmpty else { throw ConfigError("sensors must not be empty") }
-        let gpuPrefixes = (raw.gpuSensors ?? ["Tg"]).filter { !$0.isEmpty }
+        let gpuPrefixes = (raw.gpuSensors ?? defaultGPUSensorPrefixes).filter { !$0.isEmpty }
 
         let sensorMode = (raw.sensorMode ?? "max").lowercased()
         guard sensorMode == "max" || sensorMode == "avg" else {

@@ -1,8 +1,8 @@
 {
   "poll_seconds": 2,
   "sensors": [
-    "TPD",
-    "TRD"
+    "Tp",
+    "Te"
   ],
   "gpu_sensors": [
     "Tg"
