@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.0-blue.svg" alt="MacFanCtl Version 0.8.0" /></a>
+  <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.1-blue.svg" alt="MacFanCtl Version 0.8.1" /></a>
   <img src="https://img.shields.io/badge/platform-Apple%20Silicon%20(M1%E2%80%93M5)-black.svg" alt="Apple Silicon M1 M2 M3 M4 M5" />
   <img src="https://img.shields.io/badge/macOS-13%2B-007AFF.svg" alt="macOS 13 Ventura and later" />
   <img src="https://img.shields.io/badge/Swift-5%20%2F%206.1-F05138.svg" alt="Written in Swift and C" />
@@ -97,7 +97,7 @@ Control fan policies, temporary RPM overrides, and schedules from shell scripts 
 ## Installation
 
 ### Option 1: DMG Package (Recommended)
-1. Download `macfanctl-0.8.0.dmg` from **[GitHub Releases](https://github.com/W-Cyrus/macfanctl/releases/latest)**.
+1. Download `macfanctl-0.8.1.dmg` from **[GitHub Releases](https://github.com/W-Cyrus/macfanctl/releases/latest)**.
 2. Open the DMG and drag **MacFanCtl.app** into **Applications**.
 3. Launch **MacFanCtl** and approve the one-time administrator prompt to install the background LaunchDaemon and Watchdog.
 
@@ -110,7 +110,7 @@ Requires an Apple Silicon Mac, macOS 13+, Xcode Command Line Tools, and Swift 6.
 make            # Build build/macfanctl and build/MacFanCtlMenuBar
 make test       # Run all 5 deterministic unit test suites (no root/SMC needed)
 make mcp        # Build stdio MCP server build/macfanctl-mcp
-make dmg        # Build dist/macfanctl-0.8.0.dmg with preflight verification
+make dmg        # Build dist/macfanctl-0.8.1.dmg with preflight verification
 
 sudo ./build/macfanctl install --config ./config.example.json
 ```

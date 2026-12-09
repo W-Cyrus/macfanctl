@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.0-blue.svg" alt="MacFanCtl Version 0.8.0" /></a>
+  <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.1-blue.svg" alt="MacFanCtl Version 0.8.1" /></a>
   <img src="https://img.shields.io/badge/platform-Apple%20Silicon%20(M1%E2%80%93M5)-black.svg" alt="Apple Silicon M1 M2 M3 M4 M5 Only" />
   <img src="https://img.shields.io/badge/macOS-13%2B-007AFF.svg" alt="macOS 13 Ventura, 14 Sonoma, 15 Sequoia and newer" />
   <img src="https://img.shields.io/badge/Swift-5%20%2F%206.1-F05138.svg" alt="Built with Swift and SwiftUI" />
@@ -106,7 +106,7 @@
 ## 安装与使用 / Installation
 
 ### 方式一：下载 DMG 安装包（推荐）
-1. 前往 **[GitHub Releases](https://github.com/W-Cyrus/macfanctl/releases/latest)** 下载 `macfanctl-0.8.0.dmg`（或本地执行 `make dmg` 构建）。
+1. 前往 **[GitHub Releases](https://github.com/W-Cyrus/macfanctl/releases/latest)** 下载 `macfanctl-0.8.1.dmg`（或本地执行 `make dmg` 构建）。
 2. 双击打开 DMG，将 **MacFanCtl.app** 拖入 `Applications`（应用程序）文件夹。
 3. 从「应用程序」启动 `MacFanCtl`，首次运行会弹窗引导安装 `root` 后台守护进程与 Watchdog，点击「安装」并输入管理员密码即可生效。
 
@@ -120,7 +120,7 @@ make            # 编译 build/macfanctl 与 build/MacFanCtlMenuBar
 make test       # 运行 5 套确定性单元测试（无需 root 或真实 SMC）
 make preview    # 生成菜单栏全模式预览图 build/status-preview.png
 make mcp        # 编译本地 stdio MCP 服务 build/macfanctl-mcp
-make dmg        # 一键打包 dist/macfanctl-0.8.0.dmg（自动预检架构、minOS 与签名）
+make dmg        # 一键打包 dist/macfanctl-0.8.1.dmg（自动预检架构、minOS 与签名）
 
 sudo ./build/macfanctl install --config ./config.example.json
 ```
