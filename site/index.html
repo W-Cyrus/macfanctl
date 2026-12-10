@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MacFanCtl: Free Open-Source Mac Fan Control for Apple Silicon (M1/M2/M3/M4/M5)</title>
+  <meta name="description" content="MacFanCtl is a free, open-source Mac fan control tool (MacFan) built natively for Apple Silicon Macs. Direct AppleSMC daemon, native menu bar popover, draggable anti-hunting curves, SwiftUI dashboard, JSON CLI, and 10-tool MCP server.">
+  <meta name="keywords" content="mac fan control, mac fan, macfan, macfanctl, apple silicon fan control, macbook pro fan control, free macs fan control alternative, tg pro open source alternative, macos fan curve, applesmc, mcp server">
+  <meta name="author" content="W-Cyrus">
+  <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://w-cyrus.github.io/macfanctl/">
+  <link rel="alternate" hreflang="en" href="https://w-cyrus.github.io/macfanctl/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://w-cyrus.github.io/macfanctl/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://w-cyrus.github.io/macfanctl/">
+
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MacFanCtl">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:url" content="https://w-cyrus.github.io/macfanctl/">
+  <meta property="og:title" content="MacFanCtl: Free Open-Source Mac Fan Control for Apple Silicon">
+  <meta property="og:description" content="Native Apple Silicon (M1 to M5) Mac fan control with menu bar popover, draggable anti-hunting fan curves, independent watchdog safety, SwiftUI dashboard, JSON CLI, and MCP server.">
+  <meta property="og:image" content="https://w-cyrus.github.io/macfanctl/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MacFanCtl native SwiftUI Mac fan control dashboard for Apple Silicon">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MacFanCtl: Free Open-Source Mac Fan Control for Apple Silicon">
+  <meta name="twitter:description" content="Native AppleSMC Mac fan control daemon, menu bar popover, anti-hunting curves, SwiftUI console, JSON CLI, and 10-tool MCP server for M1 to M5 Macs.">
+  <meta name="twitter:image" content="https://w-cyrus.github.io/macfanctl/assets/og-card.png">
+
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="assets/app.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://w-cyrus.github.io/macfanctl/#website",
+        "url": "https://w-cyrus.github.io/macfanctl/",
+        "name": "MacFanCtl",
+        "alternateName": ["MacFan", "Mac Fan Control for Apple Silicon"],
+        "inLanguage": "en"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://w-cyrus.github.io/macfanctl/#software",
+        "name": "MacFanCtl",
+        "alternateName": ["MacFan", "Mac Fan Control", "Apple Silicon Fan Control"],
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Hardware Thermal & Fan Control",
+        "operatingSystem": "macOS 13.0 Ventura or later (Apple Silicon M1, M2, M3, M4, M5)",
+        "softwareVersion": "0.8.2",
+        "url": "https://w-cyrus.github.io/macfanctl/",
+        "downloadUrl": "https://github.com/W-Cyrus/macfanctl/releases/latest",
+        "installUrl": "https://github.com/W-Cyrus/macfanctl/releases/latest",
+        "codeRepository": "https://github.com/W-Cyrus/macfanctl",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "screenshot": [
+          "https://w-cyrus.github.io/macfanctl/assets/images/overview-light.webp",
+          "https://w-cyrus.github.io/macfanctl/assets/images/overview-dark.webp",
+          "https://w-cyrus.github.io/macfanctl/assets/images/popover-light.webp",
+          "https://w-cyrus.github.io/macfanctl/assets/images/profiles.webp"
+        ],
+        "featureList": [
+          "Native Apple Silicon (M1, M2, M3, M4, M5) AppleSMC fan control via IOKit",
+          "Five built-in profiles with stepped and linear anti-hunting control algorithms",
+          "Independent 5-second watchdog daemon, sleep/wake power hooks, and 95C emergency override",
+          "Native SwiftUI dashboard, Light and Dark mode, menu bar popover, and 24-hour overnight schedules",
+          "Optional zero-idle telemetry aligned with macOS Activity Monitor memory accounting",
+          "Structured JSON CLI and 10-tool MCP server for Claude Desktop, Cursor, and Antigravity"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "W-Cyrus",
+          "url": "https://github.com/W-Cyrus"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://w-cyrus.github.io/macfanctl/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Which Apple Silicon Macs are supported by MacFanCtl?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MacFanCtl supports all Apple Silicon Macs equipped with internal cooling fans, including M1, M2, M3, M4, and M5 MacBook Pro, Mac Studio, Mac mini, and iMac running macOS 13 Ventura or newer. Intel Macs use different SMC key encodings and fanless MacBook Air models have no internal fans."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is MacFanCtl a free open-source alternative to Macs Fan Control and TG Pro?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. MacFanCtl is 100% free and MIT open-source. It is written natively in Swift, SwiftUI, and C specifically for Apple Silicon Macs, delivering anti-hunting fan curves, 24-hour overnight schedules, independent watchdog protection, a structured JSON CLI, and a 10-tool MCP server."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will my Mac fans stay stuck at high speed if I quit the menu bar app or sleep my Mac?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The background daemon runs independently of the UI and subscribes to macOS sleep notifications via IOKit so fans return cleanly to system automatic control before sleep. An independent Watchdog daemon also checks the main daemon heartbeat every 5 seconds and automatically restores macOS fan control if the heartbeat goes stale for 30 seconds."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use MacFanCtl strictly for Mac fan control without CPU, GPU, or memory monitoring?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Open Settings then Monitors, or use the toggle menu in the Overview header, to disable individual metrics (CPU, GPU, Memory, Power, Disk, Network) independently for the Menu Bar Popover and Console Overview. When hidden or disabled, background telemetry sampling stops completely."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does MacFanCtl support overnight schedules such as quiet mode from 22:00 to 08:00?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. In the Schedule tab, drag any rule bar or edge handle across midnight in 15-minute increments, or enter times like 22:00 to 08:00 directly. MacFanCtl automatically handles cross-midnight overnight transitions."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does macOS Gatekeeper prompt on first launch?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Release DMG packages are ad-hoc signed rather than Apple-notarized. Right-click MacFanCtl.app in Applications and choose Open, or approve it under System Settings, Privacy and Security. All source code is publicly auditable on GitHub and can also be compiled locally with make dmg."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-logo" href="./" aria-current="page">
+        <img src="assets/icon-128.webp" alt="" width="25" height="25" decoding="async">
+        <span>MacFanCtl</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu">
+          <li><a href="#popover">Popover</a></li>
+          <li><a href="#curves">Curve Lab</a></li>
+          <li><a href="#studio">Craft</a></li>
+          <li><a href="#safety">Fail-Safe</a></li>
+          <li><a href="#guide">Install &amp; MCP</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li class="nav-divider" aria-hidden="true"></li>
+          <li><a href="https://github.com/W-Cyrus/macfanctl" rel="noopener">GitHub</a></li>
+          <li><a class="nav-lang" href="zh/" lang="zh-Hans" hreflang="zh-Hans">中文</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Band 1: Space Black Cinema Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-copy">
+          <h1 id="hero-title">Quiet thermal mastery for Apple Silicon.</h1>
+          <p class="hero-subtitle">
+            Free, open-source Mac fan control for M1 to M5 Macs. Direct AppleSMC curves, native SwiftUI console and menu bar popover, watchdog safety, CLI, and MCP.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-hero" href="https://github.com/W-Cyrus/macfanctl/releases/latest" rel="noopener">
+              Download v0.8.2 DMG
+            </a>
+            <a class="hero-link" href="https://github.com/W-Cyrus/macfanctl" rel="noopener">
+              <span>Explore source on GitHub</span>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          </div>
+          <p class="hero-compat">Apple Silicon (M1 / M2 / M3 / M4 / M5) · macOS 13 Ventura or later · MIT License</p>
+        </div>
+
+        <div class="hero-theater">
+          <div id="hero-bezel" class="macos-bezel">
+            <div class="sim-menubar">
+              <div class="sim-menubar-left">
+                <span class="sim-menubar-app">MacFanCtl</span>
+                <span class="sim-menubar-item">Overview</span>
+                <span class="sim-menubar-item">Profiles</span>
+                <span class="sim-menubar-item">Schedule</span>
+                <span class="sim-menubar-item">Sensors</span>
+              </div>
+              <div class="sim-menubar-right">
+                <button type="button" id="hero-mb-trigger" class="menubar-trigger" aria-expanded="false" aria-controls="hero-popover-float">
+                  <svg class="menubar-fan-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <g id="hero-mb-rotor" class="menubar-fan-rotor">
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(60 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(120 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(180 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(240 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(300 12 12)"/>
+                      <circle cx="12" cy="12" r="2.6"/>
+                    </g>
+                  </svg>
+                  <span id="hero-mb-temp" class="tabular">48°</span>
+                  <span>Try Popover</span>
+                </button>
+                <span class="menubar-clock tabular" aria-hidden="true">10:09</span>
+              </div>
+            </div>
+
+            <div id="hero-popover-float" class="hero-popover-float" hidden>
+              <div id="hero-np-card" class="native-popover is-dark">
+                <div class="np-card np-hero-card">
+                  <div class="np-top-row">
+                    <span class="np-chip">Apple M5 Pro</span>
+                    <span id="hero-pop-state" class="np-state">Idle</span>
+                  </div>
+                  <div class="np-hero-body">
+                    <div>
+                      <span id="hero-pop-temp" class="np-temp-big tabular">48.0°</span>
+                      <span id="hero-pop-sub" class="np-sub-temps tabular">CPU 46.8° · GPU 48.0°</span>
+                    </div>
+                    <div class="np-fans-pair">
+                      <div class="np-fan-unit">
+                        <canvas id="hero-fan-1" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                        <span id="hero-pop-rpm1" class="np-fan-rpm tabular">2316</span>
+                      </div>
+                      <div class="np-fan-unit">
+                        <canvas id="hero-fan-2" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                        <span id="hero-pop-rpm2" class="np-fan-rpm tabular">2502</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="np-quick-grid" role="group" aria-label="Quick overrides">
+                  <button type="button" class="np-quick-tile" data-hero-quick="turbo" aria-pressed="false"><strong>Turbo</strong><span>5 min</span></button>
+                  <button type="button" class="np-quick-tile" data-hero-quick="quiet" aria-pressed="false"><strong>Quiet</strong><span>1 hour</span></button>
+                  <button type="button" class="np-quick-tile" data-hero-quick="auto" aria-pressed="false"><strong>Auto</strong><span>System</span></button>
+                </div>
+
+                <div class="np-footer">
+                  <a class="np-pearl-btn" href="#popover">Explore Popover</a>
+                  <button type="button" id="hero-pop-close" class="np-pearl-btn">Close</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="console-viewport">
+              <img
+                id="hero-shot-dark"
+                class="console-shot"
+                src="assets/images/overview-dark.webp"
+                srcset="assets/images/overview-dark-960.webp 960w, assets/images/overview-dark.webp 1800w"
+                sizes="(max-width: 640px) 92vw, 1020px"
+                width="1800"
+                height="1360"
+                fetchpriority="high"
+                decoding="async"
+                alt="MacFanCtl native SwiftUI Mac fan control console in Dark mode"
+              >
+              <img
+                id="hero-shot-light"
+                class="console-shot is-hidden"
+                src="assets/images/overview-light.webp"
+                srcset="assets/images/overview-light-960.webp 960w, assets/images/overview-light.webp 1800w"
+                sizes="(max-width: 640px) 92vw, 1020px"
+                width="1800"
+                height="1360"
+                fetchpriority="low"
+                loading="lazy"
+                decoding="async"
+                alt="MacFanCtl native SwiftUI Mac fan control console in Light mode"
+              >
+            </div>
+          </div>
+
+          <div class="hero-dock">
+            <div class="hero-dock-group">
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="Switch thermal workload scenario" data-hero-scenarios>
+                <button type="button" role="radio" aria-checked="true" tabindex="0" data-scenario="idle">Idle 48°C</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-scenario="xcode">Xcode Build 76°C</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-scenario="llm">Local LLM 89°C</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-scenario="emergency">95°C Alert</button>
+              </div>
+            </div>
+
+            <div class="hero-dock-group">
+              <span id="hero-telemetry-line" class="hero-telemetry-line tabular">48.0°C · 2,316 RPM · System Auto hand-back</span>
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="Switch Light and Dark console appearance" data-hero-theme>
+                <button type="button" role="radio" aria-checked="true" tabindex="0" data-theme="dark">Dark mode</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="light">Light mode</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2: Dedicated Menu Bar Popover Showcase -->
+    <section id="popover" class="band band-gallery" aria-labelledby="popover-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="popover-title">Instant menu bar Popover, always one click away.</h2>
+          <p>
+            Manage peak temperatures, dual fan speeds, optional system telemetry, and temporary overrides without opening the main window. Try the 1:1 interactive replica of MacFanCtl's native SwiftUI Popover below.
+          </p>
+        </div>
+
+        <div class="popover-showcase-grid reveal">
+          <div class="popover-demo-col">
+            <div class="popover-controls-bar">
+              <div class="segmented" role="radiogroup" aria-label="Popover Light or Dark preview" data-pop-demo-theme>
+                <button type="button" role="radio" aria-checked="true" data-theme="light">Light Popover</button>
+                <button type="button" role="radio" aria-checked="false" data-theme="dark">Dark Popover</button>
+              </div>
+              <button type="button" id="pop-pure-toggle" class="subtle-action" aria-pressed="false">Pure Fan Mode</button>
+            </div>
+
+            <div id="demo-popover" class="native-popover" style="--pop-glow-rgb: 14, 165, 233;">
+              <div class="np-card np-hero-card">
+                <div class="np-top-row">
+                  <span class="np-chip">Apple M5 Pro</span>
+                  <span id="demo-pop-state" class="np-state">Schedule · Idle</span>
+                </div>
+                <div class="np-hero-body">
+                  <div>
+                    <span id="demo-pop-temp" class="np-temp-big tabular">47.5°</span>
+                    <span class="np-sub-temps tabular">CPU 49.4° · GPU 45.9°</span>
+                  </div>
+                  <div class="np-fans-pair">
+                    <div class="np-fan-unit">
+                      <canvas id="demo-pop-fan1" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                      <span id="demo-pop-rpm1" class="np-fan-rpm tabular">2516</span>
+                    </div>
+                    <div class="np-fan-unit">
+                      <canvas id="demo-pop-fan2" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                      <span id="demo-pop-rpm2" class="np-fan-rpm tabular">2551</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="pop-demo-telemetry" class="np-card np-telemetry">
+                <div class="np-rings-row tabular">
+                  <div class="np-ring-cell">
+                    <svg class="np-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(16,185,129,0.16)" stroke-width="3.5"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="3.5" stroke-dasharray="38 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+                    </svg>
+                    <div class="np-ring-meta"><span class="np-ring-label">CPU</span><span class="np-ring-val">34%</span></div>
+                  </div>
+                  <div class="np-ring-cell">
+                    <svg class="np-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(99,102,241,0.16)" stroke-width="3.5"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="#6366f1" stroke-width="3.5" stroke-dasharray="50 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+                    </svg>
+                    <div class="np-ring-meta"><span class="np-ring-label">GPU</span><span class="np-ring-val">55%</span></div>
+                  </div>
+                  <div class="np-ring-cell">
+                    <svg class="np-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(245,158,11,0.16)" stroke-width="3.5"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="28 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+                    </svg>
+                    <div class="np-ring-meta"><span class="np-ring-label">Power</span><span class="np-ring-val">15.2W</span></div>
+                  </div>
+                </div>
+
+                <div class="np-mem-section tabular">
+                  <div class="np-mem-head">
+                    <span>Memory <strong>24.7 / 48 GB</strong></span>
+                    <strong>51%</strong>
+                  </div>
+                  <div class="np-mem-bar"><span class="np-mem-fill"></span></div>
+                </div>
+
+                <div class="np-io-row tabular">
+                  <span>Disk R 428K · W 9.8M</span>
+                  <span>Net ↓ 999K · ↑ 128M</span>
+                </div>
+              </div>
+
+              <div id="pop-demo-modes" class="np-mode-bar" role="group" aria-label="Popover mode switcher">
+                <button type="button" class="np-mode-btn" data-mode="schedule" aria-pressed="true">Schedule</button>
+                <button type="button" class="np-mode-btn" data-mode="auto" aria-pressed="false">System Auto</button>
+                <button type="button" class="np-mode-btn" data-mode="perf" aria-pressed="false">Performance</button>
+              </div>
+
+              <div id="pop-demo-quick" class="np-quick-grid" role="group" aria-label="Quick overrides">
+                <button type="button" class="np-quick-tile" data-quick="turbo" aria-pressed="false"><strong>Turbo Boost</strong><span>5 min</span></button>
+                <button type="button" class="np-quick-tile" data-quick="quiet" aria-pressed="false"><strong>Focus Quiet</strong><span>1 hour</span></button>
+                <button type="button" class="np-quick-tile" data-quick="manual" aria-pressed="false"><strong>Manual RPM</strong><span>Expand ▾</span></button>
+              </div>
+
+              <div id="pop-manual-drawer" class="np-manual-drawer" hidden>
+                <div class="curve-sim-nums">
+                  <label for="pop-manual-rpm">Temporary speed (30 min)</label>
+                  <strong id="pop-manual-rpm-val" class="tabular">3,800 RPM</strong>
+                </div>
+                <input id="pop-manual-rpm" class="apple-range" type="range" min="1500" max="6800" step="100" value="3800">
+              </div>
+
+              <div class="np-footer">
+                <a class="np-pearl-btn" href="#curves">Open Curve Lab</a>
+                <span class="tabular">Live two-way sync</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="popover-story-col">
+            <div class="feature-points">
+              <div class="feature-point">
+                <h3>Optional telemetry with zero idle overhead</h3>
+                <p>Click Pure Fan Mode to see the telemetry card vanish cleanly. CPU, GPU, Memory, Power, Disk, and Network toggle independently for Popover and Console; hidden items stop background polling completely.</p>
+              </div>
+              <div class="feature-point">
+                <h3>Matches macOS Activity Monitor memory</h3>
+                <p>Calculates memory with Apple's exact Activity Monitor formula (App Memory + Wired + Compressed), with a hover breakdown tooltip so numbers always agree with macOS.</p>
+              </div>
+              <div class="feature-point">
+                <h3>One-click timed boosts and inline manual RPM</h3>
+                <p>Trigger a 5-minute Turbo Boost, 1-hour Focus Quiet, or expand the inline manual RPM slider directly inside the Popover. Control returns to your schedule automatically when timers expire.</p>
+              </div>
+              <div class="feature-point">
+                <h3>Quiet by default, automatic alert escalation</h3>
+                <p>Icons remain stationary unless you enable dynamic spin. If 95°C emergency cooling triggers or the daemon disconnects, even Icon Only mode escalates to a visible alert readout.</p>
+              </div>
+            </div>
+
+            <div class="popover-real-pair">
+              <button type="button" class="shot-card-btn" data-lightbox-src="assets/images/popover-light.webp" data-lightbox-title="Authentic Native Menu Bar Popover (Light Mode)" data-lightbox-alt="MacFanCtl light popover screenshot">
+                <span class="shot-thumb-box"><img src="assets/images/popover-light.webp" width="672" height="904" loading="lazy" decoding="async" alt="Authentic Light Popover"></span>
+                <span class="shot-card-label">Real capture · Light Popover (zoom)</span>
+              </button>
+
+              <button type="button" class="shot-card-btn" data-lightbox-src="assets/images/popover-dark.webp" data-lightbox-title="Authentic Native Menu Bar Popover (Dark Mode)" data-lightbox-alt="MacFanCtl dark popover screenshot">
+                <span class="shot-thumb-box"><img src="assets/images/popover-dark.webp" width="672" height="904" loading="lazy" decoding="async" alt="Authentic Dark Popover"></span>
+                <span class="shot-card-label">Real capture · Dark Popover (zoom)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 3: True-to-App Curve Studio -->
+    <section id="curves" class="band band-light" aria-labelledby="curves-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="curves-title">Drag a fan curve that never hunts.</h2>
+          <p>
+            Faithfully modeled on the native Profiles window: pick from five Apple Silicon profiles on the left, drag any control node directly (0.5°C / 50 RPM snapping), inspect synced chips below, or run a live thermal burst.
+          </p>
+        </div>
+
+        <div class="curve-app-shell reveal">
+          <aside class="profile-sidebar" data-profile-sidebar aria-label="Thermal profiles">
+            <div class="sidebar-label">Profiles</div>
+
+            <button type="button" class="profile-item-btn" data-profile="quiet" aria-selected="false">
+              <span class="profile-item-meta"><strong>Quiet</strong><span>Linear curve</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 14 Q14 13 24 2" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="balanced" aria-selected="true">
+              <span class="profile-item-meta"><strong>Balanced</strong><span>Stepped curve</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 14 H8 V10 H14 V6 H20 V2 H24" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="performance" aria-selected="false">
+              <span class="profile-item-meta"><strong>Performance</strong><span>Linear curve</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 13 L24 2" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="sustained" aria-selected="false">
+              <span class="profile-item-meta"><strong>Sustained</strong><span>Stepped curve</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 13 H7 V9 H13 V5 H19 V2 H24" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="max" aria-selected="false">
+              <span class="profile-item-meta"><strong>Max Cooling</strong><span>Full speed</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 4 H24" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </aside>
+
+          <div class="curve-main-card">
+            <div class="curve-top-bar">
+              <h3 id="curve-profile-title">Balanced</h3>
+              <div class="curve-top-actions">
+                <div class="segmented" role="radiogroup" aria-label="Control algorithm" data-algo-toggle>
+                  <button type="button" role="radio" aria-checked="true" data-algo="step">Stepped</button>
+                  <button type="button" role="radio" aria-checked="false" data-algo="linear">Linear smooth</button>
+                </div>
+                <button type="button" id="burst-btn" class="subtle-action" aria-pressed="false">Run thermal burst</button>
+                <button type="button" id="curve-reset-btn" class="subtle-action">Reset</button>
+              </div>
+            </div>
+
+            <div class="curve-canvas-shell">
+              <svg id="curve-svg" class="curve-svg" viewBox="0 0 600 296" role="img" aria-label="Interactive Apple Silicon temperature to fan RPM curve editor"></svg>
+            </div>
+
+            <div id="points-chip-row" class="points-chip-row" aria-label="Live control point parameters"></div>
+
+            <div class="curve-sim-strip">
+              <canvas id="curve-turbine-canvas" class="curve-turbine-canvas" width="148" height="148" aria-hidden="true"></canvas>
+
+              <div class="curve-sim-readout">
+                <div class="curve-sim-nums">
+                  <span><strong id="sim-rpm" class="curve-sim-rpm tabular">3,000 RPM</strong> · <span id="sim-zone">Stepped anti-hunting control · Very Quiet</span></span>
+                  <label for="temp-slider">Simulated peak <strong id="sim-temp" class="tabular">74°C</strong></label>
+                </div>
+                <input id="temp-slider" class="apple-range" type="range" min="38" max="98" step="1" value="74">
+                <div id="curve-specs-inline" class="curve-specs-inline tabular"></div>
+              </div>
+
+              <button type="button" id="motion-toggle" class="subtle-action">Pause</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 4: True-to-App Bento Studio -->
+    <section id="studio" class="band band-gallery" aria-labelledby="studio-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="studio-title">Native SwiftUI craft in every single pixel.</h2>
+          <p>
+            Built natively with SwiftUI and AppKit for zero Electron bloat. Interact with faithful web ports of the 24-hour circadian timeline, three live-lit Canvas impellers, dual menu bar previews, and AppleSMC sensor heatmap.
+          </p>
+        </div>
+
+        <div class="bento-grid reveal">
+          <article class="bento-tile bento-light bento-span-7">
+            <div>
+              <h3>24-hour circadian timeline with cross-midnight rules</h3>
+              <p>Scrub the live crimson time needle across 24 hours to see how System Auto, Balanced workday cooling, and overnight 22:00 to 08:00 rules transition cleanly across midnight.</p>
+            </div>
+
+            <div class="circadian-axis-box">
+              <div class="circadian-hours tabular" aria-hidden="true">
+                <span>00:00</span><span>03</span><span>06:00</span><span>09</span><span>12:00</span><span>15</span><span>18:00</span><span>21</span><span>24:00</span>
+              </div>
+              <div id="circadian-needle" class="circadian-needle" style="--needle-pct: 52%;">
+                <span id="circadian-now-pill" class="circadian-now-pill tabular">Now 12:30</span>
+              </div>
+              <div class="circadian-bars">
+                <div class="circadian-row"><span class="circadian-pill pill-auto">System Auto</span></div>
+                <div class="circadian-row"><span class="circadian-pill pill-balanced">Balanced</span></div>
+                <div class="circadian-row">
+                  <span class="circadian-pill pill-overnight-l">Overnight Quiet (00 to 08)</span>
+                  <span class="circadian-pill pill-overnight-r">22 to 24</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="curve-sim-nums">
+                <label for="circadian-slider" id="circadian-active-line" class="circadian-active-line">08:00 to 22:00 · Balanced (Stepped Everyday)</label>
+                <span class="tabular">15-min steps</span>
+              </div>
+              <input id="circadian-slider" class="apple-range" type="range" min="0" max="1425" step="15" value="750">
+            </div>
+          </article>
+
+          <article class="bento-tile bento-dark bento-span-5">
+            <div>
+              <h3>Three live-lit impeller styles</h3>
+              <p>Ported directly from SwiftUI Canvas geometry with fixed studio key lighting and a 270-degree thermal arc.</p>
+            </div>
+
+            <div class="impeller-stage">
+              <canvas id="impeller-canvas" class="impeller-canvas" width="328" height="328" role="img" aria-label="Live rendered MacFanCtl impeller styles"></canvas>
+              <span id="impeller-caption" class="impeller-caption">Precision Turbine · Anodized bezel &amp; 9 CNC blades (live studio light)</span>
+            </div>
+
+            <div class="bento-controls-row">
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="Impeller visual style" data-impeller-style>
+                <button type="button" role="radio" aria-checked="true" data-style="turbine">Turbine</button>
+                <button type="button" role="radio" aria-checked="false" data-style="glass">Frosted Glass</button>
+                <button type="button" role="radio" aria-checked="false" data-style="aero">Matte Aero</button>
+              </div>
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="Impeller RPM speed" data-impeller-speed>
+                <button type="button" role="radio" aria-checked="false" data-rpm="0">Off</button>
+                <button type="button" role="radio" aria-checked="true" data-rpm="3600">Cruise</button>
+                <button type="button" role="radio" aria-checked="false" data-rpm="6800">Max</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-tile bento-light bento-span-5">
+            <div>
+              <h3>Side-by-side Light and Dark menu bar preview</h3>
+              <p>Four layout modes and six template icons adapt automatically to macOS wallpapers, stationary by default.</p>
+            </div>
+
+            <div class="mb-dual-preview">
+              <div class="mb-bar-mock mb-bar-light">
+                <span>Light Menu Bar</span>
+                <div id="mb-preview-light" class="mb-live-item"></div>
+              </div>
+              <div class="mb-bar-mock mb-bar-dark">
+                <span>Dark Menu Bar</span>
+                <div id="mb-preview-dark" class="mb-live-item"></div>
+              </div>
+            </div>
+
+            <div class="bento-controls-row">
+              <div class="segmented" role="radiogroup" aria-label="Menu bar layout mode" data-mb-layout>
+                <button type="button" role="radio" aria-checked="false" data-mode="icon">Icon only</button>
+                <button type="button" role="radio" aria-checked="true" data-mode="icon-val">Icon + Value</button>
+                <button type="button" role="radio" aria-checked="false" data-mode="stack">Compact stack</button>
+                <button type="button" role="radio" aria-checked="false" data-mode="text">Text only</button>
+              </div>
+              <button type="button" id="mb-spin-toggle" class="subtle-action" aria-pressed="false">Dynamic spin</button>
+            </div>
+          </article>
+
+          <article class="bento-tile bento-dark bento-span-7">
+            <div class="die-toolbar">
+              <div>
+                <h3>All-sensor AppleSMC silicon die heatmap</h3>
+                <p>Filter CPU and GPU probes, inspect bottom thermal progress bars and the ⌖ peak hotspot, or simulate sustained AI load.</p>
+              </div>
+              <div class="bento-controls-row">
+                <div class="segmented segmented-dark" role="radiogroup" aria-label="Filter sensor family" data-die-filter>
+                  <button type="button" role="radio" aria-checked="true" data-family="all">All</button>
+                  <button type="button" role="radio" aria-checked="false" data-family="cpu">CPU</button>
+                  <button type="button" role="radio" aria-checked="false" data-family="gpu">GPU</button>
+                </div>
+                <button type="button" id="die-load-btn" class="subtle-action" aria-pressed="false">Simulate AI load</button>
+              </div>
+            </div>
+
+            <div id="die-grid" class="die-grid" role="group" aria-label="Apple Silicon thermal sensor heatmap"></div>
+
+            <div id="die-inspector" class="die-inspector tabular">Probe TPD7 (CPU) · 54.7°C · 40.3°C below 95°C wall</div>
+          </article>
+        </div>
+
+        <div class="shot-strip-wrap reveal">
+          <div class="shot-strip-head">
+            <h3>Authentic native screens</h3>
+            <span class="shot-strip-hint">Click any screen to inspect full resolution</span>
+          </div>
+
+          <div class="shot-strip">
+            <button type="button" class="shot-card-btn" data-lightbox-src="assets/images/profiles.webp" data-lightbox-title="Interactive Curve Editor (0.5°C / 50 RPM snapping)" data-lightbox-alt="MacFanCtl curve editor screenshot">
+              <span class="shot-thumb-box"><img src="assets/images/profiles-960.webp" width="960" height="693" loading="lazy" decoding="async" alt="Curve editor thumbnail"></span>
+              <span class="shot-card-label">Curve Editor</span>
+            </button>
+
+            <button type="button" class="shot-card-btn" data-lightbox-src="assets/images/schedule.webp" data-lightbox-title="24-Hour & Overnight Schedule Timeline" data-lightbox-alt="MacFanCtl schedule timeline screenshot">
+              <span class="shot-thumb-box"><img src="assets/images/schedule-960.webp" width="960" height="693" loading="lazy" decoding="async" alt="Schedule timeline thumbnail"></span>
+              <span class="shot-card-label">24-Hour Schedule</span>
+            </button>
+
+            <button type="button" class="shot-card-btn" data-lightbox-src="assets/images/sensors.webp" data-lightbox-title="All-Sensor AppleSMC Thermal Heatmap" data-lightbox-alt="MacFanCtl sensor heatmap screenshot">
+              <span class="shot-thumb-box"><img src="assets/images/sensors-960.webp" width="960" height="693" loading="lazy" decoding="async" alt="Sensor heatmap thumbnail"></span>
+              <span class="shot-card-label">Sensor Heatmap</span>
+            </button>
+
+            <button type="button" class="shot-card-btn" data-lightbox-src="assets/images/settings.webp" data-lightbox-title="Appearance, Menu Bar, Optional Telemetry & Language Settings" data-lightbox-alt="MacFanCtl settings window screenshot">
+              <span class="shot-thumb-box"><img src="assets/images/settings-960.webp" width="960" height="943" loading="lazy" decoding="async" alt="Settings window thumbnail"></span>
+              <span class="shot-card-label">Settings &amp; Modules</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 5: Space Black Fail-Safe Fault Injector -->
+    <section id="safety" class="band band-dark" aria-labelledby="safety-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="safety-title">Test every hardware fail-safe yourself.</h2>
+          <p>
+            Inject real-world failure conditions below and watch MacFanCtl's independent 5-second Watchdog, IOKit sleep hooks, 95°C emergency bypass, and diode dropout filters protect your Mac.
+          </p>
+        </div>
+
+        <div class="fault-stage reveal">
+          <div class="fault-panel">
+            <h3>Inject a fault scenario</h3>
+            <div class="fault-list" data-fault-list role="group" aria-label="Hardware fault scenarios">
+              <button type="button" class="fault-trigger" data-fault="watchdog" aria-pressed="true">
+                <strong>Simulate main daemon crash</strong>
+                <span>Watch independent Watchdog restore macOS Auto after 30s stale heartbeat</span>
+              </button>
+              <button type="button" class="fault-trigger" data-fault="sleep" aria-pressed="false">
+                <strong>Simulate lid sleep and wake</strong>
+                <span>Watch IORegisterForSystemPower hand fans back and reset filters on wake</span>
+              </button>
+              <button type="button" class="fault-trigger" data-fault="emergency" aria-pressed="false">
+                <strong>Simulate 95°C spike in Quiet mode</strong>
+                <span>Watch emergency override bypass smoothing and lock hardware F*Mx speed</span>
+              </button>
+              <button type="button" class="fault-trigger" data-fault="dropout" aria-pressed="false">
+                <strong>Simulate -127°C idle GPU diode glitch</strong>
+                <span>Watch power-gated GPU dropouts get filtered with zero RPM dips</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="fault-panel">
+            <dl class="fault-hud tabular">
+              <div class="hud-metric"><dt>Main Daemon</dt><dd id="hud-daemon">Offline (safe state)</dd></div>
+              <div class="hud-metric"><dt>Watchdog</dt><dd id="hud-watchdog" class="is-safe">macOS Auto restored</dd></div>
+              <div class="hud-metric"><dt>SMC Owner</dt><dd id="hud-owner" class="is-safe">macOS System</dd></div>
+              <div class="hud-metric"><dt>Fan Command</dt><dd id="hud-rpm" class="is-safe">System Auto</dd></div>
+            </dl>
+            <pre id="fault-log" class="fault-log" role="region" aria-label="Live hardware safety event log" tabindex="0"></pre>
+          </div>
+        </div>
+
+        <div class="safety-pillars reveal">
+          <div class="pillar-item">
+            <h3>Hardware F*Mn..F*Mx clamping</h3>
+            <p>Writes only fan mode (F*Md) and target RPM (F*Tg) via IOKit, strictly bounded inside each fan's live hardware range read from AppleSMC.</p>
+          </div>
+          <div class="pillar-item">
+            <h3>Hardened local IPC boundary</h3>
+            <p>Binaries, plists, and config.json are locked to root:wheel. The admin control socket uses root:admin 0660 permissions with strict 256 KiB frame checks.</p>
+          </div>
+          <div class="pillar-item">
+            <h3>Self-healing and conflict checks</h3>
+            <p>Returns to auto on 3 consecutive sensor or SMC write failures, detects external contention, and warns before conflicting with Macs Fan Control.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 6: Install, CLI & AI MCP Workbench -->
+    <section id="guide" class="band band-light" aria-labelledby="guide-title">
+      <div class="container" data-tabs>
+        <div class="section-header reveal">
+          <h2 id="guide-title">Install in one minute. Command from Terminal or AI.</h2>
+          <p>
+            Install via the release DMG or compile from Swift source. Every capability of the native console is exposed over a shared Unix socket for JSON CLI scripts and a 10-tool MCP server.
+          </p>
+        </div>
+
+        <div class="guide-tabs reveal">
+          <div class="segmented" role="tablist" aria-label="Installation and automation workflows">
+            <button type="button" role="tab" id="tab-dmg" aria-selected="true" tabindex="0">DMG Quick Install</button>
+            <button type="button" role="tab" id="tab-source" aria-selected="false" tabindex="-1">Build from Source</button>
+            <button type="button" role="tab" id="tab-cli" aria-selected="false" tabindex="-1">JSON CLI Playground</button>
+            <button type="button" role="tab" id="tab-mcp" aria-selected="false" tabindex="-1">AI MCP Playground</button>
+          </div>
+        </div>
+
+        <div class="tab-panels reveal">
+          <div role="tabpanel" aria-labelledby="tab-dmg">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>Three steps to install MacFanCtl</h3>
+                <ol class="steps-list">
+                  <li>Download <code>macfanctl-0.8.2.dmg</code> from GitHub Releases and open the disk image.</li>
+                  <li>Drag <strong>MacFanCtl.app</strong> into <code>Applications</code> and launch it.</li>
+                  <li>Approve the one-time administrator prompt to install the AppleSMC daemon and Watchdog.</li>
+                </ol>
+                <p class="note-callout">
+                  Release DMGs are ad-hoc signed. Right-click MacFanCtl.app and choose Open on first launch, or allow it under System Settings, Privacy and Security.
+                </p>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-dmg-label">Verify, restore auto, or cleanly uninstall</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-dmg">Copy</button>
+                </div>
+                <pre role="region" aria-labelledby="code-dmg-label" tabindex="0"><code id="code-dmg"># Inspect live sensors, fan limits, and daemon status
+macfanctl status --json
+macfanctl probe
+
+# Restore macOS automatic control at any time
+sudo macfanctl restore
+
+# Clean uninstall (restores automatic fan control)
+sudo /usr/local/bin/macfanctl uninstall
+sudo /usr/local/bin/macfanctl uninstall --purge</code></pre>
+              </figure>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-source" hidden="until-found">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>Compile and test natively with Xcode CLT</h3>
+                <p>
+                  Requires an Apple Silicon Mac (M1 to M5), macOS 13+, Xcode Command Line Tools, and Swift 6.1+ for the stdio MCP server. All five unit test suites run without root or hardware SMC access.
+                </p>
+                <p class="note-callout">
+                  To upgrade, replace MacFanCtl.app in Applications, then right-click the menu bar icon and pick Restart or Repair Background Service to refresh daemons while keeping your config.
+                </p>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-source-label">Clone, test, package DMG, and install</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-source">Copy</button>
+                </div>
+                <pre role="region" aria-labelledby="code-source-label" tabindex="0"><code id="code-source">git clone https://github.com/W-Cyrus/macfanctl.git
+cd macfanctl
+
+make            # Build build/macfanctl and build/MacFanCtlMenuBar
+make test       # Run all 5 deterministic Swift test suites
+make mcp        # Build local stdio MCP server build/macfanctl-mcp
+make dmg        # Package dist/macfanctl-0.8.2.dmg
+
+sudo ./build/macfanctl install --config ./config.example.json</code></pre>
+              </figure>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-cli" hidden="until-found">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>Click a command to inspect live JSON CLI output</h3>
+                <p>
+                  Local administrator accounts talk directly to <code>/var/run/macfanctl.sock</code> with structured JSON and zero sudo prompts.
+                </p>
+                <div class="playground-presets" data-cli-presets role="group" aria-label="Sample CLI commands">
+                  <button type="button" class="subtle-action" data-preset="status" aria-pressed="true">Status</button>
+                  <button type="button" class="subtle-action" data-preset="override" aria-pressed="false">5m Build Boost</button>
+                  <button type="button" class="subtle-action" data-preset="profile" aria-pressed="false">Performance</button>
+                  <button type="button" class="subtle-action" data-preset="auto" aria-pressed="false">Restore Auto</button>
+                </div>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-cli-label">Admin socket CLI command and JSON response</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-cli">Copy</button>
+                </div>
+                <pre role="region" aria-labelledby="code-cli-label" tabindex="0"><code id="code-cli">macfanctl control status --json</code></pre>
+                <pre id="cli-live-out" class="code-response" aria-label="CLI JSON response">{
+  "online": true,
+  "active_profile": "balanced",
+  "mode": "profile",
+  "temp_cpu": 58.4,
+  "temp_gpu": 54.1,
+  "fans": [{ "id": 0, "rpm": 2318 }, { "id": 1, "rpm": 2496 }],
+  "watchdog_ok": true
+}</pre>
+              </figure>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-mcp" hidden="until-found">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>10-tool MCP server for Claude, Cursor &amp; Antigravity</h3>
+                <p>
+                  Click an AI workflow below to preview live MCP tool invocations, or copy the ready-to-use JSON snippet for your agent client.
+                </p>
+                <div class="playground-presets" data-mcp-presets role="group" aria-label="Sample AI MCP workflows">
+                  <button type="button" class="subtle-action" data-preset="status" aria-pressed="true">Read thermals</button>
+                  <button type="button" class="subtle-action" data-preset="precool" aria-pressed="false">Pre-cool for LLM</button>
+                  <button type="button" class="subtle-action" data-preset="policy" aria-pressed="false">Read policy</button>
+                </div>
+                <ul class="tool-grid" aria-label="Exposed MCP tools">
+                  <li><code>get_status</code></li>
+                  <li><code>get_policy</code></li>
+                  <li><code>validate_policy</code></li>
+                  <li><code>save_policy</code></li>
+                  <li><code>set_profile</code></li>
+                  <li><code>set_temporary_override</code></li>
+                  <li><code>clear_override</code></li>
+                  <li><code>follow_schedule</code></li>
+                  <li><code>restore_auto</code></li>
+                  <li><code>resume</code></li>
+                </ul>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-mcp-label">MCP config and live tool invocation preview</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-mcp">Copy config</button>
+                </div>
+                <pre role="region" aria-labelledby="code-mcp-label" tabindex="0"><code id="code-mcp">{
+  "mcpServers": {
+    "macfanctl": {
+      "command": "/Applications/MacFanCtl.app/Contents/Resources/macfanctl-mcp",
+      "args": []
+    }
+  }
+}</code></pre>
+                <pre id="mcp-live-call" class="code-response">// AI Agent invokes MCP Tool: get_status
+{ "tool": "get_status", "arguments": {} }</pre>
+                <pre id="mcp-live-out" class="code-response">{
+  "chip": "Apple Silicon",
+  "peak_temp_c": 64.2,
+  "thermal_band": "normal",
+  "active_profile": "balanced",
+  "fans_rpm": [2320, 2504]
+}</pre>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 7: Comparison Table -->
+    <section id="compare" class="band band-gallery" aria-labelledby="compare-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="compare-title">How MacFanCtl compares to traditional Mac fan apps.</h2>
+          <p>
+            Purpose-built as a free, open-source alternative to Macs Fan Control and TG Pro for modern Apple Silicon Macs.
+          </p>
+        </div>
+
+        <div class="table-wrapper reveal" tabindex="0" role="region" aria-labelledby="compare-caption">
+          <table class="compare-table" style="--col-2: 'MacFanCtl (MIT Free)'; --col-3: 'Traditional paid utilities';">
+            <caption id="compare-caption">Feature comparison between MacFanCtl and conventional macOS fan control utilities</caption>
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">MacFanCtl (MIT Free)</th>
+                <th scope="col">Traditional paid utilities</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Apple Silicon architecture</th>
+                <td>Native arm64 Swift, SwiftUI, and direct C IOKit AppleSMC bridge for M1 to M5</td>
+                <td>Legacy cross-architecture compatibility layers or paid Pro upgrades</td>
+              </tr>
+              <tr>
+                <th scope="row">Anti-hunting fan control</th>
+                <td>5 tuned profiles, stepped and smoothed linear curves, hysteresis, hold timer, slew cap</td>
+                <td>Basic linear temperature-to-RPM interpolation prone to threshold oscillation</td>
+              </tr>
+              <tr>
+                <th scope="row">Watchdog and sleep safety</th>
+                <td>Independent 5s Watchdog daemon, IOKit sleep hand-back, 95°C emergency override</td>
+                <td>Relies primarily on the main application process remaining alive</td>
+              </tr>
+              <tr>
+                <th scope="row">Telemetry overhead</th>
+                <td>Optional per-module toggles for Popover and Console; hidden items stop sampling</td>
+                <td>Often bundles always-on background system monitors</td>
+              </tr>
+              <tr>
+                <th scope="row">Automation and AI agents</th>
+                <td>Structured JSON CLI and native 10-tool MCP server over local Unix socket</td>
+                <td>GUI-only controls without native CLI or MCP integration</td>
+              </tr>
+              <tr>
+                <th scope="row">Price and transparency</th>
+                <td>100% free, MIT open-source, fully auditable code on GitHub</td>
+                <td>Closed-source freemium or paid per-device license</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="band band-light" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-header section-header-center reveal">
+          <h2 id="faq-title">Frequently asked questions.</h2>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item" name="faq" open>
+            <summary>Which Apple Silicon Macs are supported by MacFanCtl?</summary>
+            <div class="faq-answer">
+              <p>MacFanCtl supports all Apple Silicon Macs equipped with internal cooling fans, including M1, M2, M3, M4, and M5 MacBook Pro, Mac Studio, Mac mini, and iMac running macOS 13 Ventura or newer. Intel Macs use different SMC key encodings and fanless MacBook Air models have no internal fans.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Is MacFanCtl a free open-source alternative to Macs Fan Control and TG Pro?</summary>
+            <div class="faq-answer">
+              <p>Yes. MacFanCtl is 100% free and MIT open-source. It is written natively in Swift, SwiftUI, and C specifically for Apple Silicon Macs, delivering anti-hunting fan curves, 24-hour overnight schedules, independent watchdog protection, a structured JSON CLI, and a 10-tool MCP server.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Will my Mac fans stay stuck at high speed if I quit the menu bar app or sleep my Mac?</summary>
+            <div class="faq-answer">
+              <p>No. The background daemon runs independently of the UI and subscribes to macOS sleep notifications via IOKit so fans return cleanly to system automatic control before sleep. An independent Watchdog daemon also checks the main daemon heartbeat every 5 seconds and automatically restores macOS fan control if the heartbeat goes stale for 30 seconds.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Can I use MacFanCtl strictly for Mac fan control without CPU, GPU, or memory monitoring?</summary>
+            <div class="faq-answer">
+              <p>Yes. Open Settings then Monitors, or use the toggle menu in the Overview header, to disable individual metrics (CPU, GPU, Memory, Power, Disk, Network) independently for the Menu Bar Popover and Console Overview. When hidden or disabled, background telemetry sampling stops completely.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Does MacFanCtl support overnight schedules such as quiet mode from 22:00 to 08:00?</summary>
+            <div class="faq-answer">
+              <p>Yes. In the Schedule tab, drag any rule bar or edge handle across midnight in 15-minute increments, or enter times like 22:00 to 08:00 directly. MacFanCtl automatically handles cross-midnight overnight transitions.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Why does macOS Gatekeeper prompt on first launch?</summary>
+            <div class="faq-answer">
+              <p>Release DMG packages are ad-hoc signed rather than Apple-notarized. Right-click MacFanCtl.app in Applications and choose Open, or approve it under System Settings, Privacy and Security. All source code is publicly auditable on GitHub and can also be compiled locally with <code>make dmg</code>.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="band closing-cinema" aria-labelledby="closing-title">
+      <div class="container reveal">
+        <h2 id="closing-title">Take quiet control of your Mac.</h2>
+        <p>Free, open-source Mac fan control engineered specifically for Apple Silicon.</p>
+        <a class="btn-hero" href="https://github.com/W-Cyrus/macfanctl/releases/latest" rel="noopener">
+          Download MacFanCtl v0.8.2
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MacFanCtl · Built by <a href="https://github.com/W-Cyrus" rel="noopener">W-Cyrus</a> · MIT Open Source</p>
+      <ul class="footer-links">
+        <li><a href="https://github.com/W-Cyrus/macfanctl" rel="noopener">GitHub Repository</a></li>
+        <li><a href="https://github.com/W-Cyrus/macfanctl/releases/latest" rel="noopener">Latest Release</a></li>
+        <li><a href="https://github.com/W-Cyrus/macfanctl/blob/main/LICENSE" rel="noopener">MIT License</a></li>
+        <li><a href="zh/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <dialog id="shot-lightbox" class="lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-bar">
+      <h1 id="lightbox-title">Preview</h1>
+      <form method="dialog">
+        <button class="lightbox-close" value="close" autofocus>Close</button>
+      </form>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </dialog>
+
+  <div id="copy-live-region" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

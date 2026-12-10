@@ -1,14 +1,15 @@
-# MacFanCtl — Free Open-Source Apple Silicon Fan Control for macOS
+# MacFanCtl — Free Open-Source Mac Fan Control for Apple Silicon (M1–M5)
 
 <p align="center">
-  <a href="README.md">简体中文</a> | <strong>English</strong>
+  <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="https://w-cyrus.github.io/macfanctl/">Official Website</a>
 </p>
 
 <p align="center">
-  <strong>Native Apple Silicon (M1 / M2 / M3 / M4 / M5) fan control daemon, SwiftUI dashboard, menu bar popover, JSON CLI &amp; MCP server for macOS</strong>
+  <strong>Native Apple Silicon (M1 / M2 / M3 / M4 / M5) Mac Fan Control (MacFan) daemon, SwiftUI dashboard, menu bar popover, JSON CLI &amp; MCP server for macOS</strong>
 </p>
 
 <p align="center">
+  <a href="https://w-cyrus.github.io/macfanctl/"><img src="https://img.shields.io/badge/website-macfanctl-0EA5E9.svg" alt="MacFanCtl Official Website" /></a>
   <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.2-blue.svg" alt="MacFanCtl Version 0.8.2" /></a>
   <img src="https://img.shields.io/badge/platform-Apple%20Silicon%20(M1%E2%80%93M5)-black.svg" alt="Apple Silicon M1 M2 M3 M4 M5" />
   <img src="https://img.shields.io/badge/macOS-13%2B-007AFF.svg" alt="macOS 13 Ventura and later" />
@@ -16,9 +17,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" /></a>
 </p>
 
-**Author:** [W-Cyrus](https://github.com/W-Cyrus) · **[Download Latest DMG](https://github.com/W-Cyrus/macfanctl/releases/latest)**
+**Author:** [W-Cyrus](https://github.com/W-Cyrus) · **[Official Website](https://w-cyrus.github.io/macfanctl/)** · **[Download Latest DMG](https://github.com/W-Cyrus/macfanctl/releases/latest)**
 
-**MacFanCtl** is a free, open-source, native macOS fan control tool built specifically for **Apple Silicon Macs** (M1, M2, M3, M4, M5 MacBook Pro, Mac Studio, Mac mini, and iMac). It communicates directly with `AppleSMC` via IOKit to deliver quiet, anti-hunting closed-loop fan curves, an optional live telemetry dashboard, a native menu bar popover, a structured JSON CLI, and a 10-tool **MCP Server** for AI agents — making it a lightweight, open-source alternative to Macs Fan Control and TG Pro.
+**MacFanCtl (MacFan)** is a free, open-source, native **Mac fan control** utility built specifically for **Apple Silicon Macs** (M1, M2, M3, M4, M5 MacBook Pro, Mac Studio, Mac mini, and iMac). It communicates directly with `AppleSMC` via IOKit to deliver quiet, anti-hunting closed-loop fan curves, an optional live telemetry dashboard, a native menu bar popover, a structured JSON CLI, and a 10-tool **MCP Server** for AI agents — making it a lightweight, open-source alternative to Macs Fan Control and TG Pro.
 
 > **Requirements:** Apple Silicon (`arm64`) Mac with fans · **macOS 13 Ventura or later**.  
 > Intel Macs use different SMC key encodings and are not supported.

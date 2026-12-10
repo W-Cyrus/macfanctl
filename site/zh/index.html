@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MacFanCtl：免费开源苹果风扇控制工具 | Mac Fan Control (M1/M2/M3/M4/M5)</title>
+  <meta name="description" content="MacFanCtl 是免费开源的苹果电脑风扇控制与 Mac 温控工具（MacFan / Macs Fan Control 开源替代），原生支持 Apple Silicon M1 至 M5。直连 AppleSMC、菜单栏 Popover、可拖拽防抖曲线、独立看门狗、SwiftUI 控制台、JSON CLI 与 10 工具 MCP 服务。">
+  <meta name="keywords" content="苹果风扇, 苹果电脑风扇控制, Mac风扇控制, Mac风扇, mac fan control, mac fan, macfan, macfanctl, Apple Silicon 风扇控制, MacBook Pro 风扇调速, Macs Fan Control 免费替代, TG Pro 开源替代, macOS 温控, MCP Server">
+  <meta name="author" content="W-Cyrus">
+  <meta name="theme-color" content="#000000">
+  <link rel="canonical" href="https://w-cyrus.github.io/macfanctl/zh/">
+  <link rel="alternate" hreflang="en" href="https://w-cyrus.github.io/macfanctl/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://w-cyrus.github.io/macfanctl/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://w-cyrus.github.io/macfanctl/">
+
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MacFanCtl">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:url" content="https://w-cyrus.github.io/macfanctl/zh/">
+  <meta property="og:title" content="MacFanCtl：免费开源苹果风扇控制工具 | Apple Silicon 专属">
+  <meta property="og:description" content="专为 Apple Silicon（M1 至 M5）打造的免费开源苹果电脑风扇控制与散热管理工具。双算法防抖曲线、独立看门狗、原生 SwiftUI 控制台、菜单栏 Popover、JSON CLI 与 MCP 服务。">
+  <meta property="og:image" content="https://w-cyrus.github.io/macfanctl/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MacFanCtl 原生 macOS 苹果风扇控制 SwiftUI 仪表盘预览">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MacFanCtl：免费开源苹果风扇控制工具 | Mac Fan Control">
+  <meta name="twitter:description" content="原生 AppleSMC 控温守护进程、五套防抖风扇曲线、独立看门狗、SwiftUI 控制台、菜单栏 Popover、JSON CLI 与 10 工具 MCP 服务。">
+  <meta name="twitter:image" content="https://w-cyrus.github.io/macfanctl/assets/og-card.png">
+
+  <link rel="stylesheet" href="../assets/styles.css">
+  <script type="module" src="../assets/app.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://w-cyrus.github.io/macfanctl/zh/#website",
+        "url": "https://w-cyrus.github.io/macfanctl/zh/",
+        "name": "MacFanCtl 苹果风扇控制",
+        "alternateName": ["MacFanCtl", "MacFan", "Mac Fan Control", "苹果风扇控制"],
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://w-cyrus.github.io/macfanctl/zh/#software",
+        "name": "MacFanCtl",
+        "alternateName": ["苹果风扇控制", "Mac 风扇控制", "MacFan", "Mac Fan Control"],
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "macOS 风扇控制与硬件温控",
+        "operatingSystem": "macOS 13.0 Ventura 及以上（Apple Silicon M1 / M2 / M3 / M4 / M5）",
+        "softwareVersion": "0.8.2",
+        "url": "https://w-cyrus.github.io/macfanctl/zh/",
+        "downloadUrl": "https://github.com/W-Cyrus/macfanctl/releases/latest",
+        "installUrl": "https://github.com/W-Cyrus/macfanctl/releases/latest",
+        "codeRepository": "https://github.com/W-Cyrus/macfanctl",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        },
+        "screenshot": [
+          "https://w-cyrus.github.io/macfanctl/assets/images/overview-light.webp",
+          "https://w-cyrus.github.io/macfanctl/assets/images/overview-dark.webp",
+          "https://w-cyrus.github.io/macfanctl/assets/images/popover-light.webp",
+          "https://w-cyrus.github.io/macfanctl/assets/images/profiles.webp"
+        ],
+        "featureList": [
+          "直连 AppleSMC 的 Apple Silicon（M1 / M2 / M3 / M4 / M5）原生风扇控制",
+          "五套专业调优策略，支持阶梯与线性平滑双防抖算法、滞回与降档保持",
+          "独立 5 秒 Watchdog 看门狗、休眠自动归还系统控扇与 95°C 紧急满转保护",
+          "原生 SwiftUI 控制台与菜单栏 Popover，支持浅色/深色/跟随系统与中英秒切换",
+          "可按需开关的系统监控（对齐 macOS 活动监视器内存口径），关闭即停采零开销",
+          "内置结构化 JSON CLI 与 10 工具 MCP Server，支持 Claude、Cursor 与 Antigravity"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "W-Cyrus",
+          "url": "https://github.com/W-Cyrus"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://w-cyrus.github.io/macfanctl/zh/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "MacFanCtl 支持哪些苹果电脑（Mac）机型？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持所有配备内置风扇的 Apple Silicon Mac，包括 M1、M2、M3、M4、M5 系列的 MacBook Pro、Mac Studio、Mac mini 与 iMac，系统要求 macOS 13 Ventura 及以上。Intel Mac 的 SMC 键值编码不同暂不支持，无风扇的 MacBook Air 无法调速。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "MacFanCtl 是 Macs Fan Control 和 TG Pro 的免费开源替代品吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "是的。MacFanCtl 基于 MIT 协议 100% 免费开源，专为 Apple Silicon 使用原生 Swift、SwiftUI 与 C 编写，内置防拉锯风扇曲线、24 小时跨天定时、独立看门狗保护、JSON CLI 以及 10 工具 MCP 服务。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "退出菜单栏应用或苹果电脑休眠后，风扇会卡在高速吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。后台守护进程独立运行，并通过 IOKit 监听系统休眠事件，在进入休眠前主动把风扇归还 macOS 自动控制；同时独立 Watchdog 看门狗每 5 秒检查主进程心跳，超时 30 秒或异常退出会自动交还系统控扇。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "如果只想做纯苹果风扇控制，可以关闭 CPU、GPU 与内存监控吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "完全可以。在设置中的监控模块，或控制台状态页右上角的快捷菜单里，可以分别控制菜单栏面板与控制台显示的 CPU、GPU、内存、功耗、磁盘与网络项；关闭或隐藏后后台采样定时器自动停止，不占闲置资源。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "支持夜间跨天定时（例如 22:00 到次日 08:00 静音）吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持。在定时页可直接拖动时间条或边缘手柄跨越午夜，按 15 分钟步进微调，或在规则列表直接输入 22:00 到 08:00，系统会自动按跨天时段准确匹配。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "首次打开 DMG 应用遇到 macOS 安全性提示怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "开源发行版 DMG 采用本地 ad-hoc 签名，未购买 Apple 公证证书。首次运行时在应用程序文件夹中右键点击 MacFanCtl.app 选择打开，或在系统设置的隐私与安全性中允许即可；全部代码在 GitHub 公开可审计，也可执行 make dmg 本地编译。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
+
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-logo" href="./" aria-current="page">
+        <img src="../assets/icon-128.webp" alt="" width="25" height="25" decoding="async">
+        <span>MacFanCtl</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>菜单</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu">
+          <li><a href="#popover">菜单栏面板</a></li>
+          <li><a href="#curves">曲线实验室</a></li>
+          <li><a href="#studio">原生细节</a></li>
+          <li><a href="#safety">硬件安全</a></li>
+          <li><a href="#guide">安装与 MCP</a></li>
+          <li><a href="#faq">常见问题</a></li>
+          <li class="nav-divider" aria-hidden="true"></li>
+          <li><a href="https://github.com/W-Cyrus/macfanctl" rel="noopener">GitHub</a></li>
+          <li><a class="nav-lang" href="../" lang="en" hreflang="en">EN</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Band 1: Space Black Cinema Hero + Unified Console & Live Popover -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-copy">
+          <h1 id="hero-title">专为 Apple Silicon 而生的静音控温。</h1>
+          <p class="hero-subtitle">
+            免费开源的苹果电脑风扇控制与 Mac 温控工具（MacFan）。直连 AppleSMC、原生 SwiftUI 控制台与菜单栏 Popover、防抖曲线、独立看门狗、CLI 与 MCP。
+          </p>
+          <div class="hero-actions">
+            <a class="btn-hero" href="https://github.com/W-Cyrus/macfanctl/releases/latest" rel="noopener">
+              免费下载 v0.8.2 DMG
+            </a>
+            <a class="hero-link" href="https://github.com/W-Cyrus/macfanctl" rel="noopener">
+              <span>查看 GitHub 开源代码</span>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          </div>
+          <p class="hero-compat">仅支持 Apple Silicon（M1 / M2 / M3 / M4 / M5）· macOS 13 Ventura 及以上 · MIT 开源免费</p>
+        </div>
+
+        <div class="hero-theater">
+          <div id="hero-bezel" class="macos-bezel">
+            <div class="sim-menubar">
+              <div class="sim-menubar-left">
+                <span class="sim-menubar-app">MacFanCtl</span>
+                <span class="sim-menubar-item">状态</span>
+                <span class="sim-menubar-item">策略</span>
+                <span class="sim-menubar-item">定时</span>
+                <span class="sim-menubar-item">传感器</span>
+              </div>
+              <div class="sim-menubar-right">
+                <button type="button" id="hero-mb-trigger" class="menubar-trigger" aria-expanded="false" aria-controls="hero-popover-float">
+                  <svg class="menubar-fan-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <g id="hero-mb-rotor" class="menubar-fan-rotor">
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(60 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(120 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(180 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(240 12 12)"/>
+                      <path d="M12 12 C11 7 13 2 16 2 C17 5 15 9 12 12 Z" transform="rotate(300 12 12)"/>
+                      <circle cx="12" cy="12" r="2.6"/>
+                    </g>
+                  </svg>
+                  <span id="hero-mb-temp" class="tabular">48°</span>
+                  <span>弹出 Popover</span>
+                </button>
+                <span class="menubar-clock tabular" aria-hidden="true">10:09</span>
+              </div>
+            </div>
+
+            <!-- Authentic Floating Native Popover Preview -->
+            <div id="hero-popover-float" class="hero-popover-float" hidden>
+              <div id="hero-np-card" class="native-popover is-dark">
+                <div class="np-card np-hero-card">
+                  <div class="np-top-row">
+                    <span class="np-chip">Apple M5 Pro</span>
+                    <span id="hero-pop-state" class="np-state">静息</span>
+                  </div>
+                  <div class="np-hero-body">
+                    <div>
+                      <span id="hero-pop-temp" class="np-temp-big tabular">48.0°</span>
+                      <span id="hero-pop-sub" class="np-sub-temps tabular">CPU 46.8° · GPU 48.0°</span>
+                    </div>
+                    <div class="np-fans-pair">
+                      <div class="np-fan-unit">
+                        <canvas id="hero-fan-1" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                        <span id="hero-pop-rpm1" class="np-fan-rpm tabular">2316</span>
+                      </div>
+                      <div class="np-fan-unit">
+                        <canvas id="hero-fan-2" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                        <span id="hero-pop-rpm2" class="np-fan-rpm tabular">2502</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="np-quick-grid" role="group" aria-label="快捷模式">
+                  <button type="button" class="np-quick-tile" data-hero-quick="turbo" aria-pressed="false"><strong>极速散热</strong><span>5 分钟</span></button>
+                  <button type="button" class="np-quick-tile" data-hero-quick="quiet" aria-pressed="false"><strong>专注静音</strong><span>1 小时</span></button>
+                  <button type="button" class="np-quick-tile" data-hero-quick="auto" aria-pressed="false"><strong>系统自动</strong><span>即时交还</span></button>
+                </div>
+
+                <div class="np-footer">
+                  <a class="np-pearl-btn" href="#popover">深入体验 Popover</a>
+                  <button type="button" id="hero-pop-close" class="np-pearl-btn">收起</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Unified Full Native SwiftUI Console (Clean Optical Crossfade) -->
+            <div class="console-viewport">
+              <img
+                id="hero-shot-dark"
+                class="console-shot"
+                src="../assets/images/overview-dark.webp"
+                srcset="../assets/images/overview-dark-960.webp 960w, ../assets/images/overview-dark.webp 1800w"
+                sizes="(max-width: 640px) 92vw, 1020px"
+                width="1800"
+                height="1360"
+                fetchpriority="high"
+                decoding="async"
+                alt="MacFanCtl 苹果电脑风扇控制原生 SwiftUI 控制台深色模式，实时展示芯片温度、双风扇转速环与负载趋势"
+              >
+              <img
+                id="hero-shot-light"
+                class="console-shot is-hidden"
+                src="../assets/images/overview-light.webp"
+                srcset="../assets/images/overview-light-960.webp 960w, ../assets/images/overview-light.webp 1800w"
+                sizes="(max-width: 640px) 92vw, 1020px"
+                width="1800"
+                height="1360"
+                fetchpriority="low"
+                loading="lazy"
+                decoding="async"
+                alt="MacFanCtl 苹果电脑风扇控制原生 SwiftUI 控制台浅色模式"
+              >
+            </div>
+          </div>
+
+          <div class="hero-dock">
+            <div class="hero-dock-group">
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="切换热负载场景" data-hero-scenarios>
+                <button type="button" role="radio" aria-checked="true" tabindex="0" data-scenario="idle">静息 48°C</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-scenario="xcode">Xcode 编译 76°C</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-scenario="llm">本地 AI 89°C</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-scenario="emergency">95°C 告警</button>
+              </div>
+            </div>
+
+            <div class="hero-dock-group">
+              <span id="hero-telemetry-line" class="hero-telemetry-line tabular">48.0°C · 2,316 RPM · 系统自动静息</span>
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="切换控制台浅色或深色外观" data-hero-theme>
+                <button type="button" role="radio" aria-checked="true" tabindex="0" data-theme="dark">深色外观</button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="light">浅色外观</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2: Dedicated Menu Bar Popover Interactive Showcase & Full Guide -->
+    <section id="popover" class="band band-gallery" aria-labelledby="popover-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="popover-title">菜单栏快捷 Popover，一触掌控整机温控。</h2>
+          <p>
+            无需打开主窗口，轻点顶部菜单栏即可随时掌控芯片温度、双风扇转速、系统遥测与限时散热模式。下方是按原生 SwiftUI 组件 1:1 复刻的交互面板，你可以直接点击体验。
+          </p>
+        </div>
+
+        <div class="popover-showcase-grid reveal">
+          <!-- Left: 1:1 Native-Faithful Interactive Popover Simulator -->
+          <div class="popover-demo-col">
+            <div class="popover-controls-bar">
+              <div class="segmented" role="radiogroup" aria-label="切换 Popover 浅色或深色" data-pop-demo-theme>
+                <button type="button" role="radio" aria-checked="true" data-theme="light">浅色 Popover</button>
+                <button type="button" role="radio" aria-checked="false" data-theme="dark">深色 Popover</button>
+              </div>
+              <button type="button" id="pop-pure-toggle" class="subtle-action" aria-pressed="false">纯净模式：隐藏监控</button>
+            </div>
+
+            <div id="demo-popover" class="native-popover" style="--pop-glow-rgb: 14, 165, 233;">
+              <div class="np-card np-hero-card">
+                <div class="np-top-row">
+                  <span class="np-chip">Apple M5 Pro</span>
+                  <span id="demo-pop-state" class="np-state">跟随定时 · 静息</span>
+                </div>
+                <div class="np-hero-body">
+                  <div>
+                    <span id="demo-pop-temp" class="np-temp-big tabular">47.5°</span>
+                    <span class="np-sub-temps tabular">CPU 49.4° · GPU 45.9°</span>
+                  </div>
+                  <div class="np-fans-pair">
+                    <div class="np-fan-unit">
+                      <canvas id="demo-pop-fan1" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                      <span id="demo-pop-rpm1" class="np-fan-rpm tabular">2516</span>
+                    </div>
+                    <div class="np-fan-unit">
+                      <canvas id="demo-pop-fan2" class="np-fan-canvas" width="100" height="100" aria-hidden="true"></canvas>
+                      <span id="demo-pop-rpm2" class="np-fan-rpm tabular">2551</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Optional Unified Telemetry Card (Collapses cleanly in Pure Fan Mode!) -->
+              <div id="pop-demo-telemetry" class="np-card np-telemetry">
+                <div class="np-rings-row tabular">
+                  <div class="np-ring-cell">
+                    <svg class="np-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(16,185,129,0.16)" stroke-width="3.5"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="3.5" stroke-dasharray="38 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+                    </svg>
+                    <div class="np-ring-meta"><span class="np-ring-label">CPU</span><span class="np-ring-val">34%</span></div>
+                  </div>
+                  <div class="np-ring-cell">
+                    <svg class="np-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(99,102,241,0.16)" stroke-width="3.5"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="#6366f1" stroke-width="3.5" stroke-dasharray="50 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+                    </svg>
+                    <div class="np-ring-meta"><span class="np-ring-label">GPU</span><span class="np-ring-val">55%</span></div>
+                  </div>
+                  <div class="np-ring-cell">
+                    <svg class="np-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(245,158,11,0.16)" stroke-width="3.5"/>
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="28 88" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+                    </svg>
+                    <div class="np-ring-meta"><span class="np-ring-label">功耗</span><span class="np-ring-val">15.2W</span></div>
+                  </div>
+                </div>
+
+                <div class="np-mem-section tabular">
+                  <div class="np-mem-head">
+                    <span>内存 <strong>24.7 / 48 GB</strong></span>
+                    <strong>51%</strong>
+                  </div>
+                  <div class="np-mem-bar"><span class="np-mem-fill"></span></div>
+                </div>
+
+                <div class="np-io-row tabular">
+                  <span>磁盘 R 428K · W 9.8M</span>
+                  <span>网络 ↓ 999K · ↑ 128M</span>
+                </div>
+              </div>
+
+              <div id="pop-demo-modes" class="np-mode-bar" role="group" aria-label="Popover 控制模式">
+                <button type="button" class="np-mode-btn" data-mode="schedule" aria-pressed="true">跟随定时</button>
+                <button type="button" class="np-mode-btn" data-mode="auto" aria-pressed="false">系统自动</button>
+                <button type="button" class="np-mode-btn" data-mode="perf" aria-pressed="false">性能释放</button>
+              </div>
+
+              <div id="pop-demo-quick" class="np-quick-grid" role="group" aria-label="限时快捷覆写">
+                <button type="button" class="np-quick-tile" data-quick="turbo" aria-pressed="false"><strong>极速散热</strong><span>5 分钟</span></button>
+                <button type="button" class="np-quick-tile" data-quick="quiet" aria-pressed="false"><strong>专注静音</strong><span>1 小时</span></button>
+                <button type="button" class="np-quick-tile" data-quick="manual" aria-pressed="false"><strong>手动定速</strong><span>展开 ▾</span></button>
+              </div>
+
+              <div id="pop-manual-drawer" class="np-manual-drawer" hidden>
+                <div class="curve-sim-nums">
+                  <label for="pop-manual-rpm">临时目标转速（30 分钟）</label>
+                  <strong id="pop-manual-rpm-val" class="tabular">3,800 RPM</strong>
+                </div>
+                <input id="pop-manual-rpm" class="apple-range" type="range" min="1500" max="6800" step="100" value="3800">
+              </div>
+
+              <div class="np-footer">
+                <a class="np-pearl-btn" href="#curves">打开控制台演示</a>
+                <span class="tabular">双向实时同步</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Detailed Popover Capabilities + Clickable Authentic Screenshots -->
+          <div class="popover-story-col">
+            <div class="feature-points">
+              <div class="feature-point">
+                <h3>可选项系统监控，关闭即零开销</h3>
+                <p>点击左侧「纯净模式：隐藏监控」即可亲眼看到效果。CPU、GPU、内存、功耗、磁盘与网络均支持针对 Popover 与控制台分别开关，关闭后后台采样定时器立即停止。</p>
+              </div>
+              <div class="feature-point">
+                <h3>对齐 macOS 活动监视器的内存口径</h3>
+                <p>严格采用与系统活动监视器一致的统计公式（App 内存 + 联动内存 + 被压缩内存），悬停即可展开完整内存构成明细，告别与系统读数打架。</p>
+              </div>
+              <div class="feature-point">
+                <h3>一键限时散热与内联手动定速</h3>
+                <p>内置 5 分钟极速散热与 1 小时专注静音，点击「手动定速」直接在 Popover 内平滑展开转速滑块；倒计时结束自动恢复原有策略或 24 小时定时。</p>
+              </div>
+              <div class="feature-point">
+                <h3>静默驻留与紧急告警自动升格</h3>
+                <p>菜单栏默认采用静止图标不分散注意力；当触发 95°C 紧急满转或后台守护进程离线时，即便是「仅图标」模式也会自动升格文字告警提醒。</p>
+              </div>
+            </div>
+
+            <div class="popover-real-pair">
+              <button type="button" class="shot-card-btn" data-lightbox-src="../assets/images/popover-light.webp" data-lightbox-title="原生菜单栏 Popover 实拍（浅色模式）" data-lightbox-alt="MacFanCtl 浅色菜单栏 Popover 原生截图">
+                <span class="shot-thumb-box"><img src="../assets/images/popover-light.webp" width="672" height="904" loading="lazy" decoding="async" alt="浅色菜单栏 Popover 原生实拍"></span>
+                <span class="shot-card-label">原生实拍 · 浅色 Popover（点击放大）</span>
+              </button>
+
+              <button type="button" class="shot-card-btn" data-lightbox-src="../assets/images/popover-dark.webp" data-lightbox-title="原生菜单栏 Popover 实拍（深色模式）" data-lightbox-alt="MacFanCtl 深色菜单栏 Popover 原生截图">
+                <span class="shot-thumb-box"><img src="../assets/images/popover-dark.webp" width="672" height="904" loading="lazy" decoding="async" alt="深色菜单栏 Popover 原生实拍"></span>
+                <span class="shot-card-label">原生实拍 · 深色 Popover（点击放大）</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 3: True-to-App Curve Studio (Mirrors ProfilesView + CurveCanvasView) -->
+    <section id="curves" class="band band-light" aria-labelledby="curves-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="curves-title">复刻原版交互：亲手拖动防抖控温曲线。</h2>
+          <p>
+            按原版策略页布局还原：左侧切换 5 套针对 Apple Silicon 精调的策略，在画布上直接拖动任意控制点（0.5°C / 50 RPM 吸附），下方控制点参数实时联动，也可点击「模拟突发高载」对比防抖稳态。
+          </p>
+        </div>
+
+        <div class="curve-app-shell reveal">
+          <aside class="profile-sidebar" data-profile-sidebar aria-label="温控策略列表">
+            <div class="sidebar-label">控温策略</div>
+
+            <button type="button" class="profile-item-btn" data-profile="quiet" aria-selected="false">
+              <span class="profile-item-meta"><strong>静音优先</strong><span>平滑曲线</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 14 Q14 13 24 2" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="balanced" aria-selected="true">
+              <span class="profile-item-meta"><strong>日常均衡</strong><span>阶梯控制</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 14 H8 V10 H14 V6 H20 V2 H24" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="performance" aria-selected="false">
+              <span class="profile-item-meta"><strong>性能释放</strong><span>平滑曲线</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 13 L24 2" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="sustained" aria-selected="false">
+              <span class="profile-item-meta"><strong>持续高载</strong><span>阶梯控制</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 13 H7 V9 H13 V5 H19 V2 H24" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+
+            <button type="button" class="profile-item-btn" data-profile="max" aria-selected="false">
+              <span class="profile-item-meta"><strong>全速散热</strong><span>全速直驱</span></span>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" aria-hidden="true"><path d="M2 4 H24" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </aside>
+
+          <div class="curve-main-card">
+            <div class="curve-top-bar">
+              <h3 id="curve-profile-title">日常均衡</h3>
+              <div class="curve-top-actions">
+                <div class="segmented" role="radiogroup" aria-label="控温算法切换" data-algo-toggle>
+                  <button type="button" role="radio" aria-checked="true" data-algo="step">阶梯控制</button>
+                  <button type="button" role="radio" aria-checked="false" data-algo="linear">平滑曲线</button>
+                </div>
+                <button type="button" id="burst-btn" class="subtle-action" aria-pressed="false">模拟突发高载</button>
+                <button type="button" id="curve-reset-btn" class="subtle-action">重置默认</button>
+              </div>
+            </div>
+
+            <div class="curve-canvas-shell">
+              <svg id="curve-svg" class="curve-svg" viewBox="0 0 600 296" role="img" aria-label="可拖拽节点的苹果风扇温控曲线画布"></svg>
+            </div>
+
+            <!-- Synchronized Control Point Chips (Mirrors profiles.png) -->
+            <div id="points-chip-row" class="points-chip-row" aria-label="实时控制点参数"></div>
+
+            <!-- Live Canvas Turbine & Temperature Simulator Strip -->
+            <div class="curve-sim-strip">
+              <canvas id="curve-turbine-canvas" class="curve-turbine-canvas" width="148" height="148" aria-hidden="true"></canvas>
+
+              <div class="curve-sim-readout">
+                <div class="curve-sim-nums">
+                  <span><strong id="sim-rpm" class="curve-sim-rpm tabular">3,000 RPM</strong> · <span id="sim-zone">阶梯防抖接管 · 轻柔耳语</span></span>
+                  <label for="temp-slider">模拟峰值 <strong id="sim-temp" class="tabular">74°C</strong></label>
+                </div>
+                <input id="temp-slider" class="apple-range" type="range" min="38" max="98" step="1" value="74">
+                <div id="curve-specs-inline" class="curve-specs-inline tabular"></div>
+              </div>
+
+              <button type="button" id="motion-toggle" class="subtle-action">暂停</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 4: True-to-App Bento Studio (Circadian Timeline, 3 Impellers, Dual Menu Bar, Heatmap) -->
+    <section id="studio" class="band band-gallery" aria-labelledby="studio-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="studio-title">精工于毫厘，每一处界面皆原生自研。</h2>
+          <p>
+            基于 SwiftUI 与 AppKit 打造，零 Electron 内存包袱。下面四组组件直接复刻客户端真实交互：24 小时昼夜生态时间轴、三款实时光照叶轮、浅/深双菜单栏预览与全芯片传感器热力矩阵。
+          </p>
+        </div>
+
+        <div class="bento-grid reveal">
+          <!-- Tile 1: True-to-App 24-Hour Circadian Schedule Timeline -->
+          <article class="bento-tile bento-light bento-span-7">
+            <div>
+              <h3>24 小时昼夜生态时间轴（原生支持跨天时段）</h3>
+              <p>拖动下方时间滑块移动红色实时游标，体验「00:00–08:00 系统自动」「08:00–22:00 日常均衡」与「22:00–次日 08:00 跨夜静音」的自动衔接。</p>
+            </div>
+
+            <div class="circadian-axis-box">
+              <div class="circadian-hours tabular" aria-hidden="true">
+                <span>00:00</span><span>03</span><span>06:00</span><span>09</span><span>12:00</span><span>15</span><span>18:00</span><span>21</span><span>24:00</span>
+              </div>
+              <div id="circadian-needle" class="circadian-needle" style="--needle-pct: 52%;">
+                <span id="circadian-now-pill" class="circadian-now-pill tabular">现在 12:30</span>
+              </div>
+              <div class="circadian-bars">
+                <div class="circadian-row">
+                  <span class="circadian-pill pill-auto">系统自动</span>
+                </div>
+                <div class="circadian-row">
+                  <span class="circadian-pill pill-balanced">日常均衡</span>
+                </div>
+                <div class="circadian-row">
+                  <span class="circadian-pill pill-overnight-l">跨夜静音 (00–08)</span>
+                  <span class="circadian-pill pill-overnight-r">22–24</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="curve-sim-nums">
+                <label for="circadian-slider" id="circadian-active-line" class="circadian-active-line">08:00 至 22:00 · 命中「日常均衡」阶梯控温策略</label>
+                <span class="tabular">15 分钟步进</span>
+              </div>
+              <input id="circadian-slider" class="apple-range" type="range" min="0" max="1425" step="15" value="750">
+            </div>
+          </article>
+
+          <!-- Tile 2: Exact Canvas Port of 3 Fan Styles from ThermalComponents.swift -->
+          <article class="bento-tile bento-dark bento-span-5">
+            <div>
+              <h3>三款原版精工叶轮（实时顶左棚灯渲染）</h3>
+              <p>直接移植客户端 SwiftUI Canvas 叶轮贝塞尔曲线与 270° 温控光弧，切换款式与转速档位细看金属反光。</p>
+            </div>
+
+            <div class="impeller-stage">
+              <canvas id="impeller-canvas" class="impeller-canvas" width="328" height="328" role="img" aria-label="MacFanCtl 原版三款风扇叶轮实时渲染"></canvas>
+              <span id="impeller-caption" class="impeller-caption">精工涡轮 · 阳极铝框与 9 叶金属叶片（实时光照渲染）</span>
+            </div>
+
+            <div class="bento-controls-row">
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="选择叶轮样式" data-impeller-style>
+                <button type="button" role="radio" aria-checked="true" data-style="turbine">精工涡轮</button>
+                <button type="button" role="radio" aria-checked="false" data-style="glass">液态玻璃</button>
+                <button type="button" role="radio" aria-checked="false" data-style="aero">哑光银翼</button>
+              </div>
+              <div class="segmented segmented-dark" role="radiogroup" aria-label="选择演示转速" data-impeller-speed>
+                <button type="button" role="radio" aria-checked="false" data-rpm="0">停转</button>
+                <button type="button" role="radio" aria-checked="true" data-rpm="3600">均衡</button>
+                <button type="button" role="radio" aria-checked="false" data-rpm="6800">满转</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tile 3: Dual Light & Dark Menu Bar Appearance Preview -->
+          <article class="bento-tile bento-light bento-span-5">
+            <div>
+              <h3>浅色与深色菜单栏同屏预览</h3>
+              <p>支持 4 种显示排布与 6 款模板图标，默认静止不抢眼，可按需开启随转速动态旋转。</p>
+            </div>
+
+            <div class="mb-dual-preview">
+              <div class="mb-bar-mock mb-bar-light">
+                <span>浅色菜单栏</span>
+                <div id="mb-preview-light" class="mb-live-item"></div>
+              </div>
+              <div class="mb-bar-mock mb-bar-dark">
+                <span>深色菜单栏</span>
+                <div id="mb-preview-dark" class="mb-live-item"></div>
+              </div>
+            </div>
+
+            <div class="bento-controls-row">
+              <div class="segmented" role="radiogroup" aria-label="菜单栏排布方式" data-mb-layout>
+                <button type="button" role="radio" aria-checked="false" data-mode="icon">仅图标</button>
+                <button type="button" role="radio" aria-checked="true" data-mode="icon-val">图标 + 单值</button>
+                <button type="button" role="radio" aria-checked="false" data-mode="stack">紧凑双行</button>
+                <button type="button" role="radio" aria-checked="false" data-mode="text">仅文字</button>
+              </div>
+              <button type="button" id="mb-spin-toggle" class="subtle-action" aria-pressed="false">动态旋转</button>
+            </div>
+          </article>
+
+          <!-- Tile 4: True-to-App AppleSMC Sensor Heatmap -->
+          <article class="bento-tile bento-dark bento-span-7">
+            <div class="die-toolbar">
+              <div>
+                <h3>全芯片 AppleSMC 传感器热力矩阵</h3>
+                <p>按 CPU / GPU 筛选全部 Tp* 与 Tg* 探头，带独立底部温控进度条与 ⌖ 热点追踪；点击任意探头查看详情。</p>
+              </div>
+              <div class="bento-controls-row">
+                <div class="segmented segmented-dark" role="radiogroup" aria-label="筛选传感器类型" data-die-filter>
+                  <button type="button" role="radio" aria-checked="true" data-family="all">全部</button>
+                  <button type="button" role="radio" aria-checked="false" data-family="cpu">CPU</button>
+                  <button type="button" role="radio" aria-checked="false" data-family="gpu">GPU</button>
+                </div>
+                <button type="button" id="die-load-btn" class="subtle-action" aria-pressed="false">施加 AI 高载</button>
+              </div>
+            </div>
+
+            <div id="die-grid" class="die-grid" role="group" aria-label="Apple Silicon 传感器热力网格"></div>
+
+            <div id="die-inspector" class="die-inspector tabular">热点追踪：TPD7 (CPU) · 54.7°C · 距 95°C 保护 40.3°C</div>
+          </article>
+        </div>
+
+        <!-- Real Native Screenshots Strip -->
+        <div class="shot-strip-wrap reveal">
+          <div class="shot-strip-head">
+            <h3>更多原生界面实拍</h3>
+            <span class="shot-strip-hint">点击任意画面放大检视高清原图</span>
+          </div>
+
+          <div class="shot-strip">
+            <button type="button" class="shot-card-btn" data-lightbox-src="../assets/images/profiles.webp" data-lightbox-title="原生策略曲线编辑器（0.5°C / 50 RPM 拖拽调校）" data-lightbox-alt="MacFanCtl 策略曲线编辑界面">
+              <span class="shot-thumb-box"><img src="../assets/images/profiles-960.webp" width="960" height="693" loading="lazy" decoding="async" alt="策略曲线编辑界面缩略图"></span>
+              <span class="shot-card-label">策略曲线编辑</span>
+            </button>
+
+            <button type="button" class="shot-card-btn" data-lightbox-src="../assets/images/schedule.webp" data-lightbox-title="原生 24 小时昼夜与跨天定时时间轴" data-lightbox-alt="MacFanCtl 24 小时跨天定时界面">
+              <span class="shot-thumb-box"><img src="../assets/images/schedule-960.webp" width="960" height="693" loading="lazy" decoding="async" alt="24 小时定时时间轴缩略图"></span>
+              <span class="shot-card-label">24 小时跨天定时</span>
+            </button>
+
+            <button type="button" class="shot-card-btn" data-lightbox-src="../assets/images/sensors.webp" data-lightbox-title="原生 AppleSMC 全传感器温度热力图" data-lightbox-alt="MacFanCtl 全传感器热力图界面">
+              <span class="shot-thumb-box"><img src="../assets/images/sensors-960.webp" width="960" height="693" loading="lazy" decoding="async" alt="全传感器热力图缩略图"></span>
+              <span class="shot-card-label">传感器热力图</span>
+            </button>
+
+            <button type="button" class="shot-card-btn" data-lightbox-src="../assets/images/settings.webp" data-lightbox-title="原生设置窗口：主题、菜单栏、按需监控与中英秒切换" data-lightbox-alt="MacFanCtl 设置窗口">
+              <span class="shot-thumb-box"><img src="../assets/images/settings-960.webp" width="960" height="943" loading="lazy" decoding="async" alt="外观与监控设置缩略图"></span>
+              <span class="shot-card-label">外观与按需监控</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 5: Space Black Interactive Fail-Safe Fault Injector -->
+    <section id="safety" class="band band-dark" aria-labelledby="safety-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="safety-title">极端异常？亲手测试它的硬件兜底。</h2>
+          <p>
+            点击下方任意真实故障场景，实时观察独立 5 秒 Watchdog 看门狗、IOKit 休眠钩子、95°C 紧急旁路与传感器漂移过滤如何逐毫秒接管保护。
+          </p>
+        </div>
+
+        <div class="fault-stage reveal">
+          <div class="fault-panel">
+            <h3>选择要注入的故障场景</h3>
+            <div class="fault-list" data-fault-list role="group" aria-label="故障演练场景">
+              <button type="button" class="fault-trigger" data-fault="watchdog" aria-pressed="true">
+                <strong>模拟主守护进程异常崩溃</strong>
+                <span>验证 com.local.macfanctl.watchdog 心跳超时后自动交还系统</span>
+              </button>
+              <button type="button" class="fault-trigger" data-fault="sleep" aria-pressed="false">
+                <strong>模拟合盖休眠与次日唤醒</strong>
+                <span>验证 IORegisterForSystemPower 休眠前归还控权与唤醒重置滤波</span>
+              </button>
+              <button type="button" class="fault-trigger" data-fault="emergency" aria-pressed="false">
+                <strong>模拟静音模式下 95°C 突发高热</strong>
+                <span>验证紧急保护线绕过静音平滑并直接钳制硬件上限满转</span>
+              </button>
+              <button type="button" class="fault-trigger" data-fault="dropout" aria-pressed="false">
+                <strong>模拟 GPU 断电产生 -127°C 异常读数</strong>
+                <span>验证异常低温探头拦截，杜绝误判停转或转速骤降</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="fault-panel">
+            <dl class="fault-hud tabular">
+              <div class="hud-metric"><dt>主守护进程</dt><dd id="hud-daemon">离线 (安全状态)</dd></div>
+              <div class="hud-metric"><dt>Watchdog 看门狗</dt><dd id="hud-watchdog" class="is-safe">已还原 macOS 自动</dd></div>
+              <div class="hud-metric"><dt>SMC 控权归属</dt><dd id="hud-owner" class="is-safe">macOS 系统接管</dd></div>
+              <div class="hud-metric"><dt>风扇当前指令</dt><dd id="hud-rpm" class="is-safe">系统自动</dd></div>
+            </dl>
+            <pre id="fault-log" class="fault-log" role="region" aria-label="实时硬件安全日志" tabindex="0"></pre>
+          </div>
+        </div>
+
+        <div class="safety-pillars reveal">
+          <div class="pillar-item">
+            <h3>硬件 F*Mn..F*Mx 严格钳制</h3>
+            <p>守护进程仅读写风扇模式（F*Md）与目标转速（F*Tg），所有指令进入 AppleSMC 前均按硬件实测上下限钳制，永不越界。</p>
+          </div>
+          <div class="pillar-item">
+            <h3>最小权限本地 IPC 边界</h3>
+            <p>二进制、LaunchDaemons 与配置锁定 root:wheel；控制 socket 限定 root:admin 0660 权限与 256 KiB 帧上限，杜绝越权调用。</p>
+          </div>
+          <div class="pillar-item">
+            <h3>启动防软件冲突与自愈</h3>
+            <p>传感器或写 SMC 连续 3 次失败立即退回系统自动；自动检测外部改写漂移，并在启动前排查是否与 Macs Fan Control 同时运行。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 6: Install, CLI & AI MCP Workbench (Fixed .steps-list!) -->
+    <section id="guide" class="band band-light" aria-labelledby="guide-title">
+      <div class="container" data-tabs>
+        <div class="section-header reveal">
+          <h2 id="guide-title">一分钟安装，支持终端脚本与 AI 实时操控。</h2>
+          <p>
+            支持 DMG 拖放安装或 Swift 源码编译；原生界面的全部控制接口均通过共享 Unix Socket 暴露给 JSON CLI 与 10 工具 MCP 服务。
+          </p>
+        </div>
+
+        <div class="guide-tabs reveal">
+          <div class="segmented" role="tablist" aria-label="安装与自动化接入方式">
+            <button type="button" role="tab" id="tab-dmg" aria-selected="true" tabindex="0">DMG 极速安装</button>
+            <button type="button" role="tab" id="tab-source" aria-selected="false" tabindex="-1">源码编译安装</button>
+            <button type="button" role="tab" id="tab-cli" aria-selected="false" tabindex="-1">JSON CLI 实时演示</button>
+            <button type="button" role="tab" id="tab-mcp" aria-selected="false" tabindex="-1">AI MCP 实时演示</button>
+          </div>
+        </div>
+
+        <div class="tab-panels reveal">
+          <div role="tabpanel" aria-labelledby="tab-dmg">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>三步完成 MacFanCtl 安装</h3>
+                <ol class="steps-list">
+                  <li>前往 GitHub Releases 下载最新 <code>macfanctl-0.8.2.dmg</code> 安装镜像。</li>
+                  <li>将 <strong>MacFanCtl.app</strong> 拖入 <code>Applications</code>（应用程序）文件夹并启动。</li>
+                  <li>按首次启动引导输入一次管理员密码，自动安装后台守护进程与独立 Watchdog。</li>
+                </ol>
+                <p class="note-callout">
+                  发行版采用本地 ad-hoc 签名。若首次打开遇 Gatekeeper 提示，右键 MacFanCtl.app 选择打开，或在系统设置的隐私与安全性中放行即可。
+                </p>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-dmg-label">终端探测、一键还原与卸载命令</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-dmg">复制</button>
+                </div>
+                <pre role="region" aria-labelledby="code-dmg-label" tabindex="0"><code id="code-dmg"># 查看实时温度、风扇区间与守护进程状态
+macfanctl status --json
+macfanctl probe
+
+# 随时一键还原 macOS 系统自动控扇
+sudo macfanctl restore
+
+# 彻底卸载（自动将风扇交还系统）
+sudo /usr/local/bin/macfanctl uninstall
+sudo /usr/local/bin/macfanctl uninstall --purge</code></pre>
+              </figure>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-source" hidden="until-found">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>本地编译与确定性单元测试</h3>
+                <p>
+                  需要 Apple Silicon Mac、macOS 13+、Xcode Command Line Tools 与 Swift 6.1+（编译 MCP 服务）。全部 5 套单元测试无需 root 或真实 SMC 即可运行。
+                </p>
+                <p class="note-callout">
+                  升级新版只需覆盖 Applications 中的 MacFanCtl.app，再右键菜单栏图标选择「重启 / 修复后台服务」即可保留现有配置。
+                </p>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-source-label">拉取源码、执行测试与一键打包 DMG</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-source">复制</button>
+                </div>
+                <pre role="region" aria-labelledby="code-source-label" tabindex="0"><code id="code-source">git clone https://github.com/W-Cyrus/macfanctl.git
+cd macfanctl
+
+make            # 编译 build/macfanctl 与 build/MacFanCtlMenuBar
+make test       # 运行 5 套确定性 Swift 单元测试
+make mcp        # 编译本地 stdio MCP 服务 build/macfanctl-mcp
+make dmg        # 一键打包 dist/macfanctl-0.8.2.dmg
+
+sudo ./build/macfanctl install --config ./config.example.json</code></pre>
+              </figure>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-cli" hidden="until-found">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>点击指令，实时体验免 sudo JSON CLI</h3>
+                <p>
+                  本地管理员账号直连 <code>/var/run/macfanctl.sock</code>，无需输入密码即可把控温融入编译脚本、本地模型预冷与 Raycast 快捷指令。
+                </p>
+                <div class="playground-presets" data-cli-presets role="group" aria-label="点击切换 CLI 示例命令">
+                  <button type="button" class="subtle-action" data-preset="status" aria-pressed="true">查询状态</button>
+                  <button type="button" class="subtle-action" data-preset="override" aria-pressed="false">编译预冷 5 分钟</button>
+                  <button type="button" class="subtle-action" data-preset="profile" aria-pressed="false">切换性能释放</button>
+                  <button type="button" class="subtle-action" data-preset="auto" aria-pressed="false">交还系统自动</button>
+                </div>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-cli-label">CLI 命令与实时 JSON 返回预览</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-cli">复制</button>
+                </div>
+                <pre role="region" aria-labelledby="code-cli-label" tabindex="0"><code id="code-cli">macfanctl control status --json</code></pre>
+                <pre id="cli-live-out" class="code-response" aria-label="CLI JSON 输出示例">{
+  "online": true,
+  "active_profile": "balanced",
+  "mode": "profile",
+  "temp_cpu": 58.4,
+  "temp_gpu": 54.1,
+  "fans": [{ "id": 0, "rpm": 2318 }, { "id": 1, "rpm": 2496 }],
+  "watchdog_ok": true
+}</pre>
+              </figure>
+            </div>
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-mcp" hidden="until-found">
+            <div class="guide-panel-inner">
+              <div>
+                <h3>直连 Claude / Cursor / Antigravity（10 个 MCP 工具）</h3>
+                <p>
+                  点击下方 AI 任务场景预览 Agent 如何实时调用 MacFanCtl，或直接复制右侧配置接入本地客户端（应用设置页同样支持一键复制）。
+                </p>
+                <div class="playground-presets" data-mcp-presets role="group" aria-label="点击切换 AI MCP 场景">
+                  <button type="button" class="subtle-action" data-preset="status" aria-pressed="true">读取芯片温度</button>
+                  <button type="button" class="subtle-action" data-preset="precool" aria-pressed="false">本地大模型前预冷</button>
+                  <button type="button" class="subtle-action" data-preset="policy" aria-pressed="false">读取策略与定时</button>
+                </div>
+                <ul class="tool-grid" aria-label="暴露的 10 个 MCP 工具">
+                  <li><code>get_status</code></li>
+                  <li><code>get_policy</code></li>
+                  <li><code>validate_policy</code></li>
+                  <li><code>save_policy</code></li>
+                  <li><code>set_profile</code></li>
+                  <li><code>set_temporary_override</code></li>
+                  <li><code>clear_override</code></li>
+                  <li><code>follow_schedule</code></li>
+                  <li><code>restore_auto</code></li>
+                  <li><code>resume</code></li>
+                </ul>
+              </div>
+
+              <figure class="code-figure">
+                <div class="code-bar">
+                  <div class="code-bar-left">
+                    <span class="mac-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <figcaption id="code-mcp-label">MCP 客户端配置与 Agent 调用演示</figcaption>
+                  </div>
+                  <button type="button" class="copy-btn" data-copy-target="code-mcp">复制配置</button>
+                </div>
+                <pre role="region" aria-labelledby="code-mcp-label" tabindex="0"><code id="code-mcp">{
+  "mcpServers": {
+    "macfanctl": {
+      "command": "/Applications/MacFanCtl.app/Contents/Resources/macfanctl-mcp",
+      "args": []
+    }
+  }
+}</code></pre>
+                <pre id="mcp-live-call" class="code-response">// AI Agent 调用 MCP Tool: get_status
+{ "tool": "get_status", "arguments": {} }</pre>
+                <pre id="mcp-live-out" class="code-response">{
+  "chip": "Apple Silicon",
+  "peak_temp_c": 64.2,
+  "thermal_band": "normal",
+  "active_profile": "balanced",
+  "fans_rpm": [2320, 2504]
+}</pre>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 7: Comparison Table -->
+    <section id="compare" class="band band-gallery" aria-labelledby="compare-title">
+      <div class="container">
+        <div class="section-header reveal">
+          <h2 id="compare-title">MacFanCtl 与传统苹果风扇软件对比。</h2>
+          <p>
+            面向 Apple Silicon 时代重新设计的免费开源方案，全面替代传统商业风扇调速工具（Macs Fan Control、TG Pro 等）。
+          </p>
+        </div>
+
+        <div class="table-wrapper reveal" tabindex="0" role="region" aria-labelledby="compare-caption">
+          <table class="compare-table" style="--col-2: 'MacFanCtl（MIT 开源免费）'; --col-3: '传统商业风扇工具';">
+            <caption id="compare-caption">MacFanCtl 与传统 macOS 商业风扇控制软件的核心能力对比</caption>
+            <thead>
+              <tr>
+                <th scope="col">特性维度</th>
+                <th scope="col">MacFanCtl（MIT 开源免费）</th>
+                <th scope="col">传统商业风扇工具</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Apple Silicon 原生架构</th>
+                <td>原生 arm64 Swift、SwiftUI 与 C 直连 AppleSMC，专为 M1 至 M5 优化</td>
+                <td>多为跨代架构兼容实现，部分高级功能需付费解锁 Pro 版</td>
+              </tr>
+              <tr>
+                <th scope="row">控温防抖算法</th>
+                <td>五套精调策略 + 阶梯/线性双算法 + 滞回防抖 + 降档保持 + 双向限速</td>
+                <td>常见简单线性插值，温度波动区间容易反复拉锯启停</td>
+              </tr>
+              <tr>
+                <th scope="row">看门狗与休眠安全</th>
+                <td>独立 5 秒 Watchdog 看门狗 + IOKit 休眠自动归还 + 95°C 紧急满转</td>
+                <td>多依赖主进程常驻维护状态</td>
+              </tr>
+              <tr>
+                <th scope="row">系统监控资源开销</th>
+                <td>CPU / GPU / 内存 / 功耗 / 磁盘 / 网络均按需开关，关闭即停止后台采样</td>
+                <td>常强制捆绑常驻系统状态监控</td>
+              </tr>
+              <tr>
+                <th scope="row">自动化与 AI Agent 接入</th>
+                <td>内置结构化 JSON CLI 与 10 工具本地 MCP Server（Claude / Cursor / Antigravity）</td>
+                <td>仅提供图形界面，无原生命令行与 MCP 支持</td>
+              </tr>
+              <tr>
+                <th scope="row">开源与使用成本</th>
+                <td>100% 免费，MIT 协议全量代码开源可审计</td>
+                <td>闭源订阅或按设备买断收费</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="band band-light" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-header section-header-center reveal">
+          <h2 id="faq-title">常见问题解答。</h2>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item" name="faq" open>
+            <summary>MacFanCtl 支持哪些苹果电脑（Mac）机型？</summary>
+            <div class="faq-answer">
+              <p>支持所有配备内置风扇的 Apple Silicon Mac，包括 M1、M2、M3、M4、M5 系列的 MacBook Pro、Mac Studio、Mac mini 与 iMac，系统要求 macOS 13 Ventura 及以上。Intel Mac 的 SMC 键值编码不同暂不支持，无风扇的 MacBook Air 无法调速。</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>MacFanCtl 是 Macs Fan Control 和 TG Pro 的免费开源替代品吗？</summary>
+            <div class="faq-answer">
+              <p>是的。MacFanCtl 基于 MIT 协议 100% 免费开源，专为 Apple Silicon 使用原生 Swift、SwiftUI 与 C 编写，内置防拉锯风扇曲线、24 小时跨天定时、独立看门狗保护、JSON CLI 以及 10 工具 MCP 服务。</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>退出菜单栏应用或苹果电脑休眠后，风扇会卡在高速吗？</summary>
+            <div class="faq-answer">
+              <p>不会。后台守护进程独立运行，并通过 IOKit 监听系统休眠事件，在进入休眠前主动把风扇归还 macOS 自动控制；同时独立 Watchdog 看门狗每 5 秒检查主进程心跳，超时 30 秒或异常退出会自动交还系统控扇。</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>如果只想做纯苹果风扇控制，可以关闭 CPU、GPU 与内存监控吗？</summary>
+            <div class="faq-answer">
+              <p>完全可以。在设置中的监控模块，或控制台状态页右上角的快捷菜单里，可以分别控制菜单栏面板与控制台显示的 CPU、GPU、内存、功耗、磁盘与网络项；关闭或隐藏后后台采样定时器自动停止，不占闲置资源。</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>支持夜间跨天定时（例如 22:00 到次日 08:00 静音）吗？</summary>
+            <div class="faq-answer">
+              <p>支持。在定时页可直接拖动时间条或边缘手柄跨越午夜，按 15 分钟步进微调，或在规则列表直接输入 22:00 到 08:00，系统会自动按跨天时段准确匹配。</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>首次打开 DMG 应用遇到 macOS 安全性提示怎么办？</summary>
+            <div class="faq-answer">
+              <p>开源发行版 DMG 采用本地 ad-hoc 签名，未购买 Apple 公证证书。首次运行时在应用程序文件夹中右键点击 MacFanCtl.app 选择打开，或在系统设置的隐私与安全性中允许即可；全部代码在 GitHub 公开可审计，也可执行 <code>make dmg</code> 本地编译。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="band closing-cinema" aria-labelledby="closing-title">
+      <div class="container reveal">
+        <h2 id="closing-title">让苹果电脑的每一次高载，都冷静从容。</h2>
+        <p>专为 Apple Silicon 打造的免费开源 Mac 风扇控制与温控工具。</p>
+        <a class="btn-hero" href="https://github.com/W-Cyrus/macfanctl/releases/latest" rel="noopener">
+          立即下载 MacFanCtl v0.8.2
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MacFanCtl · 由 <a href="https://github.com/W-Cyrus" rel="noopener">W-Cyrus</a> 开源维护 · MIT License</p>
+      <ul class="footer-links">
+        <li><a href="https://github.com/W-Cyrus/macfanctl" rel="noopener">GitHub 仓库</a></li>
+        <li><a href="https://github.com/W-Cyrus/macfanctl/releases/latest" rel="noopener">下载最新版</a></li>
+        <li><a href="https://github.com/W-Cyrus/macfanctl/blob/main/LICENSE" rel="noopener">MIT 开源协议</a></li>
+        <li><a href="../" lang="en" hreflang="en">English</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <dialog id="shot-lightbox" class="lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox-bar">
+      <h1 id="lightbox-title">预览</h1>
+      <form method="dialog">
+        <button class="lightbox-close" value="close" autofocus>关闭</button>
+      </form>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </dialog>
+
+  <div id="copy-live-region" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

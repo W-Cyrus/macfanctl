@@ -1,15 +1,16 @@
-# MacFanCtl — Free Open-Source Apple Silicon Fan Control for macOS
+# MacFanCtl — Free Open-Source Mac Fan Control / 苹果电脑风扇控制 (Apple Silicon)
 
 <p align="center">
-  <strong>简体中文</strong> | <a href="README_EN.md">English</a>
+  <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="https://w-cyrus.github.io/macfanctl/zh/">官网 / Website</a>
 </p>
 
 <p align="center">
-  <strong>Native Apple Silicon (M1 / M2 / M3 / M4 / M5) fan control daemon, SwiftUI dashboard, menu bar app, CLI &amp; MCP server for macOS</strong><br/>
-  <sub>免费开源的 Apple Silicon（M1 / M2 / M3 / M4 / M5）Mac 风扇控制与温控守护进程 · 原生 SwiftUI 控制台、菜单栏面板、JSON CLI 与本地 MCP 服务</sub>
+  <strong>Native Apple Silicon (M1 / M2 / M3 / M4 / M5) Mac Fan Control (MacFan) daemon, SwiftUI dashboard, menu bar app, CLI &amp; MCP server for macOS</strong><br/>
+  <sub>免费开源的苹果风扇控制与 Mac 温控工具（Apple Silicon M1–M5 专属）· 原生 SwiftUI 控制台、菜单栏面板、JSON CLI 与本地 MCP 服务</sub>
 </p>
 
 <p align="center">
+  <a href="https://w-cyrus.github.io/macfanctl/zh/"><img src="https://img.shields.io/badge/website-macfanctl-0EA5E9.svg" alt="MacFanCtl Official Website" /></a>
   <a href="https://github.com/W-Cyrus/macfanctl/releases/latest"><img src="https://img.shields.io/badge/version-0.8.2-blue.svg" alt="MacFanCtl Version 0.8.2" /></a>
   <img src="https://img.shields.io/badge/platform-Apple%20Silicon%20(M1%E2%80%93M5)-black.svg" alt="Apple Silicon M1 M2 M3 M4 M5 Only" />
   <img src="https://img.shields.io/badge/macOS-13%2B-007AFF.svg" alt="macOS 13 Ventura, 14 Sonoma, 15 Sequoia and newer" />
@@ -17,9 +18,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT Open Source License" /></a>
 </p>
 
-**Author / 作者：** [W-Cyrus](https://github.com/W-Cyrus) · **[下载最新版 DMG / Download Latest Release](https://github.com/W-Cyrus/macfanctl/releases/latest)**
+**Author / 作者：** [W-Cyrus](https://github.com/W-Cyrus) · **[官方宣传页 / Official Website](https://w-cyrus.github.io/macfanctl/zh/)** · **[下载最新版 DMG / Download Latest Release](https://github.com/W-Cyrus/macfanctl/releases/latest)**
 
-**MacFanCtl** 是一款免费开源的 macOS Apple Silicon 风扇控制与散热管理工具（Macs Fan Control / TG Pro 的开源原生替代方案）。它直接通过 IOKit 读写 `AppleSMC`，在 M1 / M2 / M3 / M4 / M5 系列 MacBook Pro、Mac Studio、Mac mini 与 iMac 上实现高可靠性闭环风扇控温、按需开启的硬件遥测，以及面向自动化脚本与 AI Agent 的 CLI / MCP 控制接口。
+**MacFanCtl（MacFan）** 是一款免费开源的**苹果风扇控制 / Mac 风扇控制（Mac Fan Control）**与散热管理工具，也是 Macs Fan Control 与 TG Pro 的 Apple Silicon 原生开源替代方案。它直接通过 IOKit 读写 `AppleSMC`，在 M1 / M2 / M3 / M4 / M5 系列苹果电脑（MacBook Pro、Mac Studio、Mac mini 与 iMac）上实现高可靠性闭环风扇控温、按需开启的硬件遥测，以及面向自动化脚本与 AI Agent 的 CLI / MCP 控制接口。
 
 > **硬件与系统要求 / Requirements：仅支持 Apple Silicon（M1 / M2 / M3 / M4 / M5 及后续芯片），macOS 13 Ventura 及以上。**  
 > Intel Mac 的 SMC 键编码与风扇布局不同，本工具未做适配，请勿在 Intel Mac 上安装。
@@ -191,8 +192,11 @@ macfanctl control restore-auto --json
 
 ## 常见问题 / FAQ
 
-### 支持哪些 Apple Silicon Mac 机型？
-支持所有配备风扇的 Apple Silicon Mac（包括 M1 / M1 Pro / M1 Max / M1 Ultra、M2 / M2 Pro / M2 Max / M2 Ultra、M3 / M3 Pro / M3 Max、M4 / M4 Pro / M4 Max、M5 系列 MacBook Pro、Mac Studio、Mac mini 与 iMac），要求 macOS 13 Ventura 及以上系统。无风扇的 MacBook Air 无法控制风扇。
+### 支持哪些苹果电脑（Apple Silicon Mac）机型？
+支持所有配备内置风扇的苹果电脑（Apple Silicon Mac），包括 M1 / M1 Pro / M1 Max / M1 Ultra、M2 / M2 Pro / M2 Max / M2 Ultra、M3 / M3 Pro / M3 Max、M4 / M4 Pro / M4 Max、M5 系列 MacBook Pro、Mac Studio、Mac mini 与 iMac，要求 macOS 13 Ventura 及以上系统。无风扇的 MacBook Air 无法控制风扇。
+
+### MacFanCtl 与 Macs Fan Control、TG Pro 等苹果风扇软件有何区别？
+MacFanCtl 100% 免费且 MIT 开源，专为 Apple Silicon 使用原生 Swift / SwiftUI / C 编写，无商业版功能锁。除了可视化曲线与 24 小时跨天定时，还内置阶梯防抖、独立 5 秒 Watchdog 看门狗、休眠自动交还、按需零开销监控，以及面向脚本与 AI Agent 的 JSON CLI 和 10 工具 MCP 服务。详细对比可访问 [MacFanCtl 官网](https://w-cyrus.github.io/macfanctl/zh/)。
 
 ### 退出菜单栏应用或系统休眠后风扇会卡在高速吗？
 不会。后台守护进程独立运行，并在监听到系统休眠事件时主动将风扇归还 macOS 系统自动控制；同时独立 Watchdog 看门狗每 5 秒检测主进程心跳，异常退出或超时 30 秒也会自动恢复系统控扇。
@@ -216,6 +220,8 @@ tests/               5 套独立 Swift 测试可执行文件（Control / Config 
 scripts/             DMG 构建脚本与程序化 App Icon 生成器
 probe/               底层 AppleSMC 键值探测与硬件诊断 C 源码参考
 config.example.json  完整的默认 5 策略配置文件示例
+site/                GitHub Pages 中英双语宣传官网与 SEO 静态资源（sitemap / robots / OG）
+docs/                界面截图与 Google 搜索收录优化 SOP（docs/SEO_SOP.md）
 ```
 
 ---
